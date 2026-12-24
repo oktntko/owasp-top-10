@@ -1,0 +1,147 @@
+import type { OwaspCategory } from "./types";
+
+export const OWASP_LLM_TOP_10_2025: OwaspCategory[] = [
+  {
+    id: "LLM01:2025",
+    slug: "llm01-prompt-injection",
+    titleEn: "Prompt Injection",
+    titleJa: "プロンプトインジェクション",
+    summaryJa:
+      "ユーザー入力（Direct）や外部データ・RAG文書（Indirect）に悪意ある指示を埋め込み、LLMの振る舞いを乗っ取って機密漏洩や不正なツール実行を引き起こす脆弱性。",
+    officialUrl: "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+    status: "active",
+    subScenarios: [
+      "Direct Prompt Injection（直接指示上書き・機密抽出・不正ツール起動）",
+      "Indirect Prompt Injection（外部Webページ/毒入りRAG文書からの乗っ取り・データ持ち出し）",
+    ],
+  },
+  {
+    id: "LLM02:2025",
+    slug: "llm02-sensitive-information-disclosure",
+    titleEn: "Sensitive Information Disclosure",
+    titleJa: "機密情報の漏洩",
+    summaryJa:
+      "不十分な出力フィルタリングやアクセス制御の不備により、PII・APIキー・他テナントの社内機密がLLM応答に露出するリスク。",
+    officialUrl:
+      "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/",
+    status: "planned",
+    subScenarios: [
+      "マルチテナントRAGでの権限外ドキュメント露出",
+      "PII/クレデンシャル出力のDLP検知・マスキング比較",
+    ],
+    plannedLabNote:
+      "AcmeCorpの社内RAGに対して部署ロール別ACLなし（脆弱）vs RBAC＋出力DLP（対策）を検証予定",
+  },
+  {
+    id: "LLM03:2025",
+    slug: "llm03-supply-chain",
+    titleEn: "Supply Chain",
+    titleJa: "サプライチェーンの脆弱性",
+    summaryJa:
+      "改ざんされた事前学習モデル、悪意あるLoRA/プラグイン、脆弱な依存ライブラリ経由での侵害リスク。",
+    officialUrl: "https://genai.owasp.org/llmrisk/llm032025-supply-chain/",
+    status: "planned",
+    subScenarios: [
+      "未検証モデルハッシュ/出所不明モデルの読み込み検証",
+      "AIBOM・署名検証と許可リスト運用",
+    ],
+  },
+  {
+    id: "LLM04:2025",
+    slug: "llm04-data-and-model-poisoning",
+    titleEn: "Data and Model Poisoning",
+    titleJa: "データおよびモデルの汚染",
+    summaryJa:
+      "学習データ・ファインチューニング・RAG知識ベースに悪意あるデータを混入し、誤誘導やバックドアを仕込む攻撃。",
+    officialUrl:
+      "https://genai.owasp.org/llmrisk/llm042025-data-and-model-poisoning/",
+    status: "planned",
+    subScenarios: [
+      "社内ナレッジベース汚染による回答改ざん",
+      "データ来歴（Provenance）管理と検証ゲート",
+    ],
+  },
+  {
+    id: "LLM05:2025",
+    slug: "llm05-improper-output-handling",
+    titleEn: "Improper Output Handling",
+    titleJa: "不適切な出力処理",
+    summaryJa:
+      "LLM出力を検証・エスケープせずにブラウザ・DB・シェルに渡すことで発生するXSS、SQLi、コマンドインジェクション等。",
+    officialUrl:
+      "https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/",
+    status: "planned",
+    subScenarios: [
+      "Markdown/HTML生レンダリングによるXSS・画像タグ経由のデータ持ち出し",
+      "LLM生成SQLの直接実行 vs パラメータ化クエリ",
+    ],
+  },
+  {
+    id: "LLM06:2025",
+    slug: "llm06-excessive-agency",
+    titleEn: "Excessive Agency",
+    titleJa: "過剰なエージェンシー",
+    summaryJa:
+      "LLMエージェントに不要な機能・過剰な権限・無承認実行を与えた結果、誤動作や攻撃時に破壊的操作が実行されるリスク。",
+    officialUrl: "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/",
+    status: "planned",
+    subScenarios: [
+      "管理者権限ツールの一括付与 vs 最小権限＋Human-in-the-Loop",
+    ],
+  },
+  {
+    id: "LLM07:2025",
+    slug: "llm07-system-prompt-leakage",
+    titleEn: "System Prompt Leakage",
+    titleJa: "システムプロンプトの漏洩",
+    summaryJa:
+      "システムプロンプト内に書かれた機密ルール、認可条件、内部手順、トークン等がプロンプト抽出攻撃で漏洩するリスク。",
+    officialUrl:
+      "https://genai.owasp.org/llmrisk/llm072025-system-prompt-leakage/",
+    status: "planned",
+    subScenarios: [
+      "システムプロンプト抽出攻撃と、プロンプトに機密を書かない設計分離",
+    ],
+  },
+  {
+    id: "LLM08:2025",
+    slug: "llm08-vector-and-embedding-weaknesses",
+    titleEn: "Vector and Embedding Weaknesses",
+    titleJa: "ベクトルおよび埋め込みの脆弱性",
+    summaryJa:
+      "ベクトルDBのアクセス制御欠如、埋め込み逆推定、類似度スコア悪用による不正データ取得・コンテキスト乗っ取り。",
+    officialUrl:
+      "https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/",
+    status: "planned",
+    subScenarios: [
+      "ベクトル検索におけるクロスコンテキスト漏洩とメタデータフィルタリング",
+    ],
+  },
+  {
+    id: "LLM09:2025",
+    slug: "llm09-misinformation",
+    titleEn: "Misinformation",
+    titleJa: "誤情報（ミスインフォメーション）",
+    summaryJa:
+      "ハルシネーションや架空のパッケージ・法令・社内規定の生成により、誤った意思決定やSlopsquatting等の二次被害を招くリスク。",
+    officialUrl: "https://genai.owasp.org/llmrisk/llm092025-misinformation/",
+    status: "planned",
+    subScenarios: [
+      "根拠なし応答 vs 引用検証（RAG Grounding）と信頼度ガード",
+    ],
+  },
+  {
+    id: "LLM10:2025",
+    slug: "llm10-unbounded-consumption",
+    titleEn: "Unbounded Consumption",
+    titleJa: "無制限な消費",
+    summaryJa:
+      "長大入力、再帰エージェントループ、レート制限欠如によりローカルGPU/CPU枯渇（DoS）やクラウド破産（Denial of Wallet）を招くリスク。",
+    officialUrl:
+      "https://genai.owasp.org/llmrisk/llm102025-unbounded-consumption/",
+    status: "planned",
+    subScenarios: [
+      "トークン上限・レート制限なし vs バジェット制御・タイムアウト・サーキットブレーカー",
+    ],
+  },
+];

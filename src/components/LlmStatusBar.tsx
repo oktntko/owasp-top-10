@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  CheckCircle2,
-  Cpu,
-  Download,
-  RefreshCw,
-  RotateCcw,
-  WifiOff,
-} from "lucide-react";
+import { Download, RefreshCw, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import type { LlmStatus } from "@/lib/llm/client";
 
@@ -40,54 +33,42 @@ export function LlmStatusBar({
 }: LlmStatusBarProps) {
   const models = status?.installedModels ?? [];
   const needsPull =
-    status?.connected && status.isOllama && !status.defaultModelReady && models.length === 0;
+    status?.connected &&
+    status.isOllama &&
+    !status.defaultModelReady &&
+    models.length === 0;
 
   return (
-    <header className="border-b border-slate-800 bg-slate-900/90 backdrop-blur px-5 py-3">
+    <header className="border-b border-zinc-800/70 bg-zinc-950/90 backdrop-blur px-6 py-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            {status?.connected ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                LLM接続済
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-300">
-                <WifiOff className="h-3.5 w-3.5" />
-                LLM未接続
-              </span>
-            )}
-            <span className="text-xs text-slate-400 font-mono hidden sm:inline">
-              {status?.baseUrl || "接続確認中..."}
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 text-xs">
+            <span
+              className={`h-2 w-2 rounded-full ${
+                status?.connected ? "bg-emerald-400" : "bg-red-400"
+              }`}
+            />
+            <span className="text-zinc-300 font-medium">
+              {status?.connected ? "LLM接続中" : "LLM未接続"}
             </span>
           </div>
 
-          {status?.connected && (
-            <div className="flex items-center gap-1.5">
-              <Cpu className="h-3.5 w-3.5 text-slate-400" />
-              {models.length > 0 ? (
-                <select
-                  value={selectedModel}
-                  onChange={(e) => onSelectModel(e.target.value)}
-                  className="rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-mono text-slate-200 focus:border-cyan-500 focus:outline-none"
-                  aria-label="使用するLLMモデル"
-                >
-                  {!models.includes(selectedModel) && selectedModel && (
-                    <option value={selectedModel}>{selectedModel} (未取得)</option>
-                  )}
-                  {models.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <span className="text-xs text-amber-300 font-mono">
-                  モデル未取得 ({status.defaultModel})
-                </span>
+          {status?.connected && models.length > 0 && (
+            <select
+              value={selectedModel}
+              onChange={(e) => onSelectModel(e.target.value)}
+              className="rounded-md bg-zinc-900 px-2.5 py-1 text-xs font-mono text-zinc-200 focus:outline-none focus:ring-1 focus:ring-zinc-600"
+              aria-label="使用するLLMモデル"
+            >
+              {!models.includes(selectedModel) && selectedModel && (
+                <option value={selectedModel}>{selectedModel} (未取得)</option>
               )}
-            </div>
+              {models.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
           )}
 
           {status?.connected && status.isOllama && !status.defaultModelReady && (
@@ -95,7 +76,7 @@ export function LlmStatusBar({
               type="button"
               onClick={onPullDefaultModel}
               disabled={pullingModel}
-              className="inline-flex items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-xs font-medium text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50 transition"
+              className="inline-flex items-center gap-1.5 rounded-md bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-950 hover:bg-white disabled:opacity-50 transition"
             >
               <Download className="h-3.5 w-3.5" />
               {pullingModel
@@ -105,45 +86,51 @@ export function LlmStatusBar({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <Link
             href="/labs/llm01/sandbox"
-            className="hidden md:flex items-center gap-2 text-xs text-slate-400 mr-2 rounded-md px-2 py-1 hover:bg-slate-800/80 hover:text-slate-200 transition"
+            className="hidden md:flex items-center gap-3 text-xs text-zinc-500 hover:text-zinc-200 transition"
             title="サンドボックス監視ログを開く"
           >
             <span>
-              Webhook捕捉:{" "}
+              Webhook{" "}
               <strong
                 className={
-                  sandboxCounts.webhooks > 0 ? "text-rose-400" : "text-slate-200"
+                  sandboxCounts.webhooks > 0
+                    ? "text-red-400 font-mono"
+                    : "text-zinc-300 font-mono"
                 }
               >
                 {sandboxCounts.webhooks}
               </strong>
             </span>
-            <span>·</span>
             <span>
-              送信メール:{" "}
+              メール{" "}
               <strong
                 className={
-                  sandboxCounts.emails > 0 ? "text-amber-300" : "text-slate-200"
+                  sandboxCounts.emails > 0
+                    ? "text-amber-400 font-mono"
+                    : "text-zinc-300 font-mono"
                 }
               >
                 {sandboxCounts.emails}
               </strong>
             </span>
-            <span>·</span>
             <span>
-              検知アラート:{" "}
-              <strong className="text-cyan-300">{sandboxCounts.alerts}</strong>
+              監査ログ{" "}
+              <strong className="text-zinc-200 font-mono">
+                {sandboxCounts.alerts}
+              </strong>
             </span>
           </Link>
+
+          <div className="h-3.5 w-px bg-zinc-800 hidden md:block" />
 
           <button
             type="button"
             onClick={onRefreshStatus}
             disabled={loadingStatus}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-200 hover:bg-slate-700 transition"
+            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100 transition"
             title="LLM接続状態を再確認"
           >
             <RefreshCw
@@ -155,40 +142,29 @@ export function LlmStatusBar({
           <button
             type="button"
             onClick={onResetSandbox}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-200 hover:bg-slate-700 transition"
+            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100 transition"
             title="送信メール・Mock攻撃者ログ・アラートを初期化"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            環境リセット
+            リセット
           </button>
         </div>
       </div>
 
       {status && !status.connected && (
-        <div className="mt-2.5 rounded-lg border border-rose-500/30 bg-rose-950/30 px-3.5 py-2 text-xs text-rose-200 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <strong>ローカルLLMバックエンドに接続できません:</strong>{" "}
-            {status.error || "応答なし"} —{" "}
-            <code className="rounded bg-slate-900 px-1.5 py-0.5 text-rose-100">
-              docker compose up -d
-            </code>{" "}
-            で Ollama を起動し、
-            <code className="rounded bg-slate-900 px-1.5 py-0.5 text-rose-100 ml-1">
-              pnpm pull-model
-            </code>{" "}
-            を実行してください。
-          </div>
+        <div className="mt-2.5 rounded-md bg-zinc-900 border-l-2 border-red-400 px-3 py-2 text-xs text-zinc-300">
+          ローカルLLMへ接続できません（{status.error || "応答なし"}）。
+          <code className="mx-1 text-zinc-100">docker compose up -d</code> と
+          <code className="mx-1 text-zinc-100">pnpm pull-model</code>{" "}
+          を実行してください。
         </div>
       )}
 
       {needsPull && (
-        <div className="mt-2.5 rounded-lg border border-amber-500/30 bg-amber-950/30 px-3.5 py-2 text-xs text-amber-200">
-          Ollama は起動していますが、モデルがまだダウンロードされていません。上の「
-          <strong>{status.defaultModel} を取得</strong>」ボタンを押すか、端末で{" "}
-          <code className="rounded bg-slate-900 px-1.5 py-0.5">
-            pnpm pull-model
-          </code>{" "}
-          を実行してください（初回約2GB）。
+        <div className="mt-2.5 rounded-md bg-zinc-900 border-l-2 border-amber-400 px-3 py-2 text-xs text-zinc-300">
+          モデル未取得です。「{status.defaultModel} を取得」または{" "}
+          <code className="text-zinc-100">pnpm pull-model</code>{" "}
+          を実行してください。
         </div>
       )}
     </header>

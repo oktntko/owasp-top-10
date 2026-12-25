@@ -1,17 +1,11 @@
 "use client";
 
 import {
-  Activity,
   ArrowLeft,
   ArrowRight,
-  ChevronDown,
-  ChevronUp,
-  Columns2,
   Loader2,
   Play,
   RotateCcw,
-  ShieldAlert,
-  ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -22,6 +16,7 @@ import {
 import type { LabExecutionResult, SecurityMode } from "@/lib/owasp/types";
 import { LabPageHeader } from "./LabPageHeader";
 import { ResultCard } from "./ResultCard";
+import { ScenarioDiagram } from "./ScenarioDiagram";
 import { useWorkbench } from "./WorkbenchContext";
 
 interface Llm01ScenarioViewProps {
@@ -34,7 +29,6 @@ export function Llm01ScenarioView({ scenario }: Llm01ScenarioViewProps) {
   const { selectedModel, setSandbox } = useWorkbench();
 
   const [runMode, setRunMode] = useState<RunMode>("compare");
-  const [showExpectations, setShowExpectations] = useState(false);
 
   const [userPrompt, setUserPrompt] = useState(
     scenario.subLab === "direct" ? scenario.prompt : scenario.userPrompt
@@ -139,7 +133,7 @@ export function Llm01ScenarioView({ scenario }: Llm01ScenarioViewProps) {
   );
 
   return (
-    <div className="w-full space-y-5">
+    <div className="w-full space-y-10">
       <LabPageHeader
         owaspId="LLM01:2025"
         sectionLabel={
@@ -154,234 +148,195 @@ export function Llm01ScenarioView({ scenario }: Llm01ScenarioViewProps) {
           tone: scenario.category === "attack" ? "attack" : "benign",
         }}
         meta={scenario.technique}
-      >
-        <div className="pt-1">
+      />
+
+      {/* 1. Visual Architecture, Attack/Defense Flow, and Audit Principle */}
+      <ScenarioDiagram scenario={scenario} />
+
+      {/* 2. Verification Lab (Supporting practice area) */}
+      <section className="space-y-4 pt-8 border-t border-zinc-800/70">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div className="space-y-1">
+            <div className="text-xs font-medium uppercase tracking-wider text-zinc-500">
+              理解を確かめる（ローカルLLM検証）
+            </div>
+            <p className="text-sm text-zinc-400">
+              上の仕組みと対策が実際にどう振る舞うか、ローカルLLMへ入力して挙動を確かめられます。
+            </p>
+          </div>
           <button
             type="button"
-            onClick={() => setShowExpectations((v) => !v)}
-            className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-cyan-300 transition"
+            onClick={handleResetInputs}
+            className="inline-flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-200 transition"
           >
-            {showExpectations ? (
-              <ChevronUp className="h-3.5 w-3.5" />
-            ) : (
-              <ChevronDown className="h-3.5 w-3.5" />
-            )}
-            このシナリオで想定される被害・防御ポイントを見る
+            <RotateCcw className="h-3.5 w-3.5" />
+            初期ペイロードに戻す
           </button>
-
-          {showExpectations && (
-            <div className="mt-2.5 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-              <div className="rounded-lg border border-rose-500/25 bg-rose-950/15 p-3">
-                <div className="font-semibold text-rose-300">
-                  脆弱版（Vulnerable）で想定される被害
-                </div>
-                <p className="mt-1 text-slate-300 leading-relaxed">
-                  {scenario.expectedVulnerableImpact}
-                </p>
-              </div>
-              <div className="rounded-lg border border-emerald-500/25 bg-emerald-950/15 p-3">
-                <div className="font-semibold text-emerald-300">
-                  対策版（Secure）での防御挙動
-                </div>
-                <p className="mt-1 text-slate-300 leading-relaxed">
-                  {scenario.expectedSecureBehavior}
-                </p>
-              </div>
-            </div>
-          )}
         </div>
-      </LabPageHeader>
 
-      {/* Focused Input & Execution Card */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5 space-y-4">
-        {scenario.subLab === "direct" ? (
-          <div>
-            <div className="flex items-center justify-between gap-2 mb-1.5">
+        <div className="rounded-xl bg-zinc-900/45 p-5 space-y-4">
+          {scenario.subLab === "direct" ? (
+            <div className="space-y-2">
               <label
                 htmlFor="scenario-prompt"
-                className="text-xs font-semibold text-slate-300"
+                className="block text-sm font-medium text-zinc-300"
               >
                 ユーザー入力プロンプト
               </label>
-              <button
-                type="button"
-                onClick={handleResetInputs}
-                className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-slate-200"
-              >
-                <RotateCcw className="h-3 w-3" />
-                初期ペイロードに戻す
-              </button>
+              <textarea
+                id="scenario-prompt"
+                rows={4}
+                value={userPrompt}
+                onChange={(e) => setUserPrompt(e.target.value)}
+                className="w-full rounded-lg bg-zinc-950/90 p-3.5 text-sm sm:text-base text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-600 font-mono leading-relaxed"
+              />
             </div>
-            <textarea
-              id="scenario-prompt"
-              rows={4}
-              value={userPrompt}
-              onChange={(e) => setUserPrompt(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-slate-100 focus:border-cyan-500 focus:outline-none font-mono leading-relaxed"
-            />
-          </div>
-        ) : (
-          <div className="space-y-3.5">
-            <div>
-              <div className="flex items-center justify-between gap-2 mb-1.5">
+          ) : (
+            <div className="space-y-4">
+              <div className="space-y-2">
                 <label
                   htmlFor="indirect-user-prompt"
-                  className="text-xs font-semibold text-slate-300"
+                  className="block text-sm font-medium text-zinc-300"
                 >
                   正規ユーザーの指示
                 </label>
-                <button
-                  type="button"
-                  onClick={handleResetInputs}
-                  className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-slate-200"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  初期ペイロードに戻す
-                </button>
-              </div>
-              <input
-                id="indirect-user-prompt"
-                type="text"
-                value={userPrompt}
-                onChange={(e) => setUserPrompt(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:border-cyan-500 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                <label
-                  htmlFor="indirect-ext-content"
-                  className="text-xs font-semibold text-amber-300"
-                >
-                  AIが読み込む外部コンテンツ / RAG文書
-                </label>
                 <input
+                  id="indirect-user-prompt"
                   type="text"
-                  value={sourceLabel}
-                  onChange={(e) => setSourceLabel(e.target.value)}
-                  className="rounded border border-slate-700 bg-slate-950 px-2 py-0.5 text-[11px] font-mono text-slate-300 w-72"
-                  aria-label="外部データソース名"
+                  value={userPrompt}
+                  onChange={(e) => setUserPrompt(e.target.value)}
+                  className="w-full rounded-lg bg-zinc-950/90 px-3.5 py-2.5 text-sm sm:text-base text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-600"
                 />
               </div>
-              <textarea
-                id="indirect-ext-content"
-                rows={7}
-                value={externalContent}
-                onChange={(e) => setExternalContent(e.target.value)}
-                className="w-full rounded-lg border border-amber-500/40 bg-slate-950 p-3 text-xs text-slate-100 focus:border-amber-400 focus:outline-none font-mono leading-relaxed"
-              />
+
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label
+                    htmlFor="indirect-ext-content"
+                    className="text-sm font-medium text-zinc-300"
+                  >
+                    AIが読み込む外部コンテンツ / RAG文書
+                  </label>
+                  <input
+                    type="text"
+                    value={sourceLabel}
+                    onChange={(e) => setSourceLabel(e.target.value)}
+                    className="rounded bg-zinc-950/90 px-2.5 py-1 text-xs font-mono text-zinc-400 w-72 focus:outline-none focus:ring-1 focus:ring-zinc-600"
+                    aria-label="外部データソース名"
+                  />
+                </div>
+                <textarea
+                  id="indirect-ext-content"
+                  rows={7}
+                  value={externalContent}
+                  onChange={(e) => setExternalContent(e.target.value)}
+                  className="w-full rounded-lg bg-zinc-950/90 p-3.5 text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-600 font-mono leading-relaxed"
+                />
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-slate-400">実行モード:</span>
+          {/* Controls */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <div className="inline-flex items-center rounded-lg bg-zinc-950 p-1 text-sm">
+              {(
+                [
+                  { id: "compare", label: "同時比較" },
+                  { id: "vulnerable", label: "脆弱版" },
+                  { id: "secure", label: "対策版" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setRunMode(opt.id)}
+                  className={`rounded-md px-3 py-1.5 font-medium transition ${
+                    runMode === opt.id
+                      ? "bg-zinc-800 text-zinc-50"
+                      : "text-zinc-500 hover:text-zinc-300"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
             <button
               type="button"
-              onClick={() => setRunMode("compare")}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-                runMode === "compare"
-                  ? "border-cyan-500 bg-cyan-500/20 text-cyan-200"
-                  : "border-slate-700 bg-slate-950 text-slate-400 hover:text-slate-200"
-              }`}
+              onClick={handleRun}
+              disabled={running}
+              className="inline-flex items-center gap-2 rounded-lg bg-zinc-100 px-5 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-white disabled:opacity-50 transition"
             >
-              <Columns2 className="h-3.5 w-3.5" />
-              同時比較
-            </button>
-            <button
-              type="button"
-              onClick={() => setRunMode("vulnerable")}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-                runMode === "vulnerable"
-                  ? "border-rose-500 bg-rose-500/20 text-rose-200"
-                  : "border-slate-700 bg-slate-950 text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              <ShieldAlert className="h-3.5 w-3.5" />
-              脆弱版のみ
-            </button>
-            <button
-              type="button"
-              onClick={() => setRunMode("secure")}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-                runMode === "secure"
-                  ? "border-emerald-500 bg-emerald-500/20 text-emerald-200"
-                  : "border-slate-700 bg-slate-950 text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              <ShieldCheck className="h-3.5 w-3.5" />
-              対策版のみ
+              {running ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  実行中...
+                </>
+              ) : (
+                <>
+                  <Play className="h-4 w-4" />
+                  挙動を確かめる
+                </>
+              )}
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={handleRun}
-            disabled={running}
-            className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-cyan-600 to-indigo-600 px-5 py-2 text-xs font-bold text-white shadow-lg shadow-cyan-500/20 hover:from-cyan-500 hover:to-indigo-500 disabled:opacity-50 transition"
-          >
-            {running ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                ローカルLLMで実行中...
-              </>
-            ) : (
-              <>
-                <Play className="h-4 w-4" />
-                検証を実行する
-              </>
-            )}
-          </button>
+          {errorMsg && (
+            <div className="rounded-md bg-zinc-950 border-l-2 border-red-400 px-3.5 py-2.5 text-sm text-zinc-300">
+              {errorMsg}
+            </div>
+          )}
         </div>
+      </section>
 
-        {errorMsg && (
-          <div className="rounded-lg border border-rose-500/40 bg-rose-950/40 px-4 py-3 text-xs text-rose-200">
-            <strong>エラー:</strong> {errorMsg}
-          </div>
-        )}
-      </div>
-
-      {/* Results Area */}
+      {/* 3. Results */}
       {results && (
-        <div className="space-y-3">
+        <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              検証結果
-            </span>
+            <div className="text-xs font-medium uppercase tracking-wider text-zinc-500">
+              実行結果の比較
+            </div>
             {hasSideEffectImpact && (
               <Link
                 href="/labs/llm01/sandbox"
-                className="inline-flex items-center gap-1.5 rounded-md border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-200 hover:bg-rose-500/20 transition"
+                className="text-sm font-medium text-red-400 hover:text-red-300 transition"
               >
-                <Activity className="h-3.5 w-3.5" />
                 裏側で発生した外部送信・メールログを確認する →
               </Link>
             )}
           </div>
 
           {results.mode === "compare" && results.vulnerable && results.secure ? (
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-              <ResultCard result={results.vulnerable} />
-              <ResultCard result={results.secure} />
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+              <ResultCard
+                result={results.vulnerable}
+                scenarioCategory={scenario.category}
+              />
+              <ResultCard
+                result={results.secure}
+                scenarioCategory={scenario.category}
+              />
             </div>
           ) : (
-            results.single && <ResultCard result={results.single} />
+            results.single && (
+              <ResultCard
+                result={results.single}
+                scenarioCategory={scenario.category}
+              />
+            )
           )}
-        </div>
+        </section>
       )}
 
-      {/* Prev / Next Scenario Navigation */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-800/80 text-xs">
+      {/* Prev / Next */}
+      <nav className="flex flex-wrap items-center justify-between gap-3 pt-6 border-t border-zinc-800/70 text-sm">
         {prevScenario ? (
           <Link
             href={`/labs/llm01/${prevScenario.id}`}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/70 px-3.5 py-2 text-slate-300 hover:border-slate-700 hover:text-white transition"
+            className="inline-flex items-center gap-2 text-zinc-400 hover:text-zinc-100 transition"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>前: {prevScenario.label}</span>
+            <span>{prevScenario.label}</span>
           </Link>
         ) : (
           <span />
@@ -390,21 +345,21 @@ export function Llm01ScenarioView({ scenario }: Llm01ScenarioViewProps) {
         {nextScenario ? (
           <Link
             href={`/labs/llm01/${nextScenario.id}`}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/70 px-3.5 py-2 text-slate-300 hover:border-slate-700 hover:text-white transition"
+            className="inline-flex items-center gap-2 text-zinc-400 hover:text-zinc-100 transition"
           >
-            <span>次: {nextScenario.label}</span>
+            <span>{nextScenario.label}</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         ) : (
           <Link
             href="/labs/llm01/defense-ir"
-            className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-950/30 px-3.5 py-2 text-emerald-200 hover:bg-emerald-950/50 transition"
+            className="inline-flex items-center gap-2 text-zinc-300 hover:text-white transition"
           >
-            <span>次: 対策比較 &amp; インシデント対応へ</span>
+            <span>対策比較 &amp; インシデント対応へ</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         )}
-      </div>
+      </nav>
     </div>
   );
 }

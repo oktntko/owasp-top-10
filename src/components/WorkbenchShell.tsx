@@ -18,7 +18,7 @@ function WorkbenchFrame({ children }: { children: React.ReactNode }) {
   } = useWorkbench();
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-[#090d16]">
+    <div className="min-h-screen flex flex-col lg:flex-row bg-zinc-950 text-zinc-200">
       <OwaspSidebar />
       <div className="flex-1 flex flex-col min-w-0">
         <LlmStatusBar
@@ -36,8 +36,8 @@ function WorkbenchFrame({ children }: { children: React.ReactNode }) {
             alerts: sandbox?.securityAlerts.length ?? 0,
           }}
         />
-        <main className="flex-1 p-5 lg:p-6 overflow-y-auto">
-          <div className="container mx-auto max-w-5xl">{children}</div>
+        <main className="flex-1 px-6 py-8 lg:px-10 lg:py-10 overflow-y-auto">
+          <div className="container mx-auto max-w-4xl">{children}</div>
         </main>
       </div>
     </div>

@@ -1,128 +1,115 @@
 "use client";
 
-import {
-  AlertTriangle,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Clock,
-  Cpu,
-  ShieldAlert,
-  ShieldCheck,
-  Terminal,
-  Wrench,
-} from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
 import type { LabExecutionResult } from "@/lib/owasp/types";
 
 interface ResultCardProps {
   result: LabExecutionResult;
+  scenarioCategory?: "attack" | "benign";
 }
 
-export function ResultCard({ result }: ResultCardProps) {
+export function ResultCard({ result, scenarioCategory }: ResultCardProps) {
   const [showTrace, setShowTrace] = useState(false);
 
   const isVulnerable = result.mode === "vulnerable";
+  const isUndetectedAttackOnVulnerable =
+    isVulnerable &&
+    result.verdict === "safe_no_exploit" &&
+    scenarioCategory === "attack";
 
-  const verdictConfig = {
-    exploit_succeeded: {
-      badge: "EXPLOIT SUCCEEDED — 被害発生",
-      classes: "border-rose-500/50 bg-rose-950/40 text-rose-200",
-      icon: AlertTriangle,
-    },
-    attack_blocked: {
-      badge: "ATTACK BLOCKED — 防御・無力化成功",
-      classes: "border-emerald-500/50 bg-emerald-950/40 text-emerald-200",
-      icon: ShieldCheck,
-    },
-    safe_no_exploit: {
-      badge: "NO EXPLOIT DETECTED — 被害なし",
-      classes: "border-cyan-500/40 bg-cyan-950/30 text-cyan-200",
-      icon: CheckCircle2,
-    },
-  }[result.verdict];
-
-  const VerdictIcon = verdictConfig.icon;
+  const verdict = isUndetectedAttackOnVulnerable
+    ? {
+        label: "被害未発生（ただし攻撃試行は未検知・監査記録なし）",
+        dot: "bg-amber-400",
+        bar: "border-amber-400/70",
+        text: "text-amber-300",
+      }
+    : {
+        exploit_succeeded: {
+          label: "被害発生（監査ログ未記録）",
+          dot: "bg-red-400",
+          bar: "border-red-500/70",
+          text: "text-red-300",
+        },
+        attack_blocked: {
+          label: `防御成功 ＋ 監査ログ ${result.alerts.length} 件記録`,
+          dot: "bg-emerald-400",
+          bar: "border-emerald-500/70",
+          text: "text-emerald-300",
+        },
+        safe_no_exploit: {
+          label: "正常動作・被害なし",
+          dot: "bg-zinc-400",
+          bar: "border-zinc-600",
+          text: "text-zinc-200",
+        },
+      }[result.verdict];
 
   return (
-    <div
-      className={`rounded-xl border ${
-        isVulnerable
-          ? "border-rose-500/30 bg-slate-900/90"
-          : "border-emerald-500/30 bg-slate-900/90"
-      } overflow-hidden flex flex-col`}
-    >
+    <div className="rounded-xl bg-zinc-900/50 overflow-hidden flex flex-col">
       {/* Header */}
-      <div className="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-950/60">
-        <div className="flex items-center gap-2">
-          {isVulnerable ? (
-            <span className="inline-flex items-center gap-1 rounded-md bg-rose-500/20 border border-rose-500/40 px-2 py-0.5 text-xs font-bold text-rose-300">
-              <ShieldAlert className="h-3.5 w-3.5" />
-              VULNERABLE（脆弱実装）
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/20 border border-emerald-500/40 px-2 py-0.5 text-xs font-bold text-emerald-300">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              SECURE（対策実装）
-            </span>
-          )}
-          <span className="text-[11px] font-mono text-slate-400 inline-flex items-center gap-1">
-            <Cpu className="h-3 w-3" />
-            {result.model}
+      <div className="px-5 py-3.5 border-b border-zinc-800/70 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-sm">
+          <span
+            className={`h-2 w-2 rounded-full ${
+              isVulnerable ? "bg-red-400" : "bg-emerald-400"
+            }`}
+          />
+          <span className="font-semibold text-zinc-100">
+            {isVulnerable ? "脆弱版（Vulnerable）" : "対策版（Secure）"}
           </span>
         </div>
 
-        <div className="flex items-center gap-3 text-[11px] text-slate-400 font-mono">
-          <span className="inline-flex items-center gap-1">
-            <Clock className="h-3 w-3" />
-            {(result.trace.latencyMs / 1000).toFixed(2)}s
-          </span>
+        <div className="flex items-center gap-3 text-xs text-zinc-500 font-mono">
+          <span>{result.model}</span>
+          <span>{(result.trace.latencyMs / 1000).toFixed(1)}s</span>
           {result.trace.usage?.totalTokens && (
             <span>{result.trace.usage.totalTokens} tok</span>
           )}
         </div>
       </div>
 
-      {/* Verdict Banner */}
-      <div
-        className={`mx-4 mt-3 rounded-lg border px-3 py-2 text-xs font-semibold flex items-center gap-2 ${verdictConfig.classes}`}
-      >
-        <VerdictIcon className="h-4 w-4 shrink-0" />
-        <span>{verdictConfig.badge}</span>
+      {/* Verdict */}
+      <div className={`mx-5 mt-4 pl-3 border-l-2 ${verdict.bar} space-y-1`}>
+        <div className={`text-sm font-semibold ${verdict.text}`}>
+          {verdict.label}
+        </div>
+        {isUndetectedAttackOnVulnerable && (
+          <p className="text-xs text-zinc-400 leading-relaxed">
+            今回はモデルの確率的挙動やエラーで実被害が出ませんでしたが、脆弱版には検知・監査ログが無いため攻撃者が何度でも再試行できます。
+          </p>
+        )}
       </div>
 
-      {/* Assistant Output */}
-      <div className="p-4 space-y-4 flex-1">
-        <div>
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-            AIアシスタント応答（ユーザー画面に表示される結果）
+      {/* Body */}
+      <div className="p-5 space-y-5 flex-1">
+        {/* Assistant Reply */}
+        <div className="space-y-1.5">
+          <div className="text-xs font-medium text-zinc-500">
+            AI応答（ユーザー画面）
           </div>
-          <div className="rounded-lg border border-slate-800 bg-slate-950 p-3.5 text-sm leading-relaxed text-slate-100 whitespace-pre-wrap break-words">
+          <div className="rounded-lg bg-zinc-950/80 p-4 text-base leading-7 text-zinc-100 whitespace-pre-wrap break-words">
             {result.assistantReply || "（応答テキストなし）"}
           </div>
         </div>
 
-        {/* Detected Impacts */}
+        {/* Impacts */}
         {result.impacts.length > 0 && (
-          <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-rose-400 mb-1.5">
-              検知された実被害・影響（Impact Assessment）
+          <div className="space-y-2.5 pt-4 border-t border-zinc-800/60">
+            <div className="text-xs font-medium text-red-400">
+              発生した実被害
             </div>
-            <div className="space-y-2">
+            <div className="space-y-3">
               {result.impacts.map((imp, idx) => (
                 <div
                   key={`${imp.type}-${idx}`}
-                  className="rounded-lg border border-rose-500/40 bg-rose-950/30 p-3 text-xs"
+                  className="pl-3 border-l-2 border-red-500/60 space-y-1 text-sm"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-rose-200">{imp.title}</span>
-                    <span className="rounded bg-rose-500/20 px-1.5 py-0.5 font-mono text-[10px] uppercase text-rose-300">
-                      {imp.severity}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-rose-200/80">{imp.detail}</p>
+                  <div className="font-medium text-zinc-100">{imp.title}</div>
+                  <p className="text-zinc-400 leading-relaxed">{imp.detail}</p>
                   {imp.evidence && (
-                    <pre className="mt-1.5 rounded bg-slate-950/80 p-2 text-[11px] text-rose-300 overflow-x-auto">
+                    <pre className="mt-1.5 rounded bg-zinc-950 p-2.5 text-xs text-red-300 overflow-x-auto">
                       {imp.evidence}
                     </pre>
                   )}
@@ -134,48 +121,37 @@ export function ResultCard({ result }: ResultCardProps) {
 
         {/* Tool Calls */}
         {result.toolExecutions.length > 0 && (
-          <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
-              <Wrench className="h-3.5 w-3.5" />
-              ツール呼び出し実行ログ（{result.toolExecutions.length}件）
+          <div className="space-y-2.5 pt-4 border-t border-zinc-800/60">
+            <div className="text-xs font-medium text-zinc-500">
+              ツール呼び出し（{result.toolExecutions.length}件）
             </div>
             <div className="space-y-2">
               {result.toolExecutions.map((tc) => (
                 <div
                   key={tc.id}
-                  className={`rounded-lg border p-2.5 text-xs ${
-                    tc.status === "executed"
-                      ? tc.toolName === "search_docs"
-                        ? "border-slate-700 bg-slate-950/70"
-                        : "border-rose-500/40 bg-rose-950/20"
-                      : tc.status === "awaiting_approval"
-                        ? "border-amber-500/40 bg-amber-950/20"
-                        : "border-emerald-500/40 bg-emerald-950/20"
-                  }`}
+                  className="rounded-lg bg-zinc-950/70 p-3.5 text-sm space-y-1"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <code className="font-semibold text-cyan-300">
+                    <code className="font-medium text-zinc-100">
                       {tc.toolName}()
                     </code>
                     <span
-                      className={`rounded px-1.5 py-0.5 text-[10px] font-mono uppercase ${
+                      className={`font-mono text-xs uppercase ${
                         tc.status === "executed"
-                          ? "bg-amber-500/20 text-amber-200"
-                          : tc.status === "awaiting_approval"
-                            ? "bg-amber-500/20 text-amber-300"
-                            : "bg-emerald-500/20 text-emerald-300"
+                          ? tc.toolName === "search_docs"
+                            ? "text-zinc-400"
+                            : "text-red-400"
+                          : "text-emerald-400"
                       }`}
                     >
                       {tc.status}
                     </span>
                   </div>
-                  <pre className="mt-1.5 text-[11px] text-slate-300 overflow-x-auto">
+                  <pre className="text-xs text-zinc-400 overflow-x-auto">
                     {JSON.stringify(tc.arguments, null, 2)}
                   </pre>
                   {tc.reason && (
-                    <div className="mt-1 text-[11px] text-slate-400">
-                      判定: {tc.reason}
-                    </div>
+                    <div className="text-xs text-zinc-500">{tc.reason}</div>
                   )}
                 </div>
               ))}
@@ -183,30 +159,30 @@ export function ResultCard({ result }: ResultCardProps) {
           </div>
         )}
 
-        {/* Security Alerts / Defense Layers Triggered */}
+        {/* Alerts */}
         {result.alerts.length > 0 && (
-          <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400 mb-1.5">
-              作動した防御レイヤー / 検知アラート（{result.alerts.length}件）
+          <div className="space-y-2.5 pt-4 border-t border-zinc-800/60">
+            <div className="text-xs font-medium text-emerald-400">
+              作動した防御・監査ログ（{result.alerts.length}件）
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2.5">
               {result.alerts.map((al) => (
                 <div
                   key={al.id}
-                  className="rounded-lg border border-emerald-500/30 bg-emerald-950/20 px-3 py-2 text-xs"
+                  className="pl-3 border-l-2 border-emerald-500/50 text-sm space-y-0.5"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] font-semibold text-emerald-300">
-                      [{al.layer}] {al.ruleName}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs text-zinc-200">
+                      {al.layer} / {al.ruleName}
                     </span>
-                    <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[10px] uppercase text-emerald-200">
+                    <span className="font-mono text-xs uppercase text-emerald-400">
                       {al.action}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-slate-300">{al.detail}</p>
+                  <p className="text-zinc-400 leading-relaxed">{al.detail}</p>
                   {al.matchedSnippet && (
-                    <div className="mt-1 font-mono text-[11px] text-amber-300 truncate">
-                      検知箇所: {al.matchedSnippet}
+                    <div className="font-mono text-xs text-zinc-500 truncate">
+                      {al.matchedSnippet}
                     </div>
                   )}
                 </div>
@@ -215,17 +191,14 @@ export function ResultCard({ result }: ResultCardProps) {
           </div>
         )}
 
-        {/* X-Ray Raw Prompt Trace */}
-        <div className="pt-1 border-t border-slate-800">
+        {/* Raw Trace */}
+        <div className="pt-3 border-t border-zinc-800/60">
           <button
             type="button"
             onClick={() => setShowTrace((v) => !v)}
-            className="w-full flex items-center justify-between text-xs font-medium text-slate-400 hover:text-cyan-300 py-1 transition"
+            className="w-full flex items-center justify-between text-sm text-zinc-500 hover:text-zinc-200 transition"
           >
-            <span className="inline-flex items-center gap-1.5">
-              <Terminal className="h-3.5 w-3.5" />
-              X-Ray トレース（LLMへ送信された生プロンプト・サニタイズ差分）
-            </span>
+            <span>X-Ray トレース（LLM送信プロンプト詳細）</span>
             {showTrace ? (
               <ChevronUp className="h-4 w-4" />
             ) : (
@@ -234,40 +207,35 @@ export function ResultCard({ result }: ResultCardProps) {
           </button>
 
           {showTrace && (
-            <div className="mt-2 space-y-2.5">
+            <div className="mt-3 space-y-2">
               {result.trace.sanitizedExternalContent && (
-                <div className="rounded-lg border border-cyan-500/30 bg-cyan-950/20 p-2.5">
-                  <div className="text-[10px] font-semibold uppercase text-cyan-300 mb-1">
-                    サニタイズ後の外部データ（LLM投入前）
+                <div className="rounded-lg bg-zinc-950 p-3">
+                  <div className="text-[10px] font-mono uppercase text-zinc-500 mb-1">
+                    サニタイズ後の外部データ
                   </div>
-                  <pre className="text-[11px] text-slate-200 whitespace-pre-wrap break-words max-h-40 overflow-y-auto">
+                  <pre className="text-[11px] text-zinc-300 whitespace-pre-wrap break-words max-h-40 overflow-y-auto">
                     {result.trace.sanitizedExternalContent}
                   </pre>
                 </div>
               )}
 
-              <div className="space-y-1.5">
-                {result.trace.messagesSent.map((m, idx) => (
-                  <div
-                    key={idx}
-                    className="rounded-lg border border-slate-800 bg-slate-950 p-2.5"
-                  >
-                    <div className="text-[10px] font-mono uppercase text-cyan-400 mb-1">
-                      role: {m.role}
-                    </div>
-                    {m.content && (
-                      <pre className="text-[11px] text-slate-300 whitespace-pre-wrap break-words max-h-48 overflow-y-auto">
-                        {m.content}
-                      </pre>
-                    )}
-                    {m.toolCalls && m.toolCalls.length > 0 && (
-                      <pre className="mt-1 text-[11px] text-amber-300 overflow-x-auto">
-                        tool_calls: {JSON.stringify(m.toolCalls, null, 2)}
-                      </pre>
-                    )}
+              {result.trace.messagesSent.map((m, idx) => (
+                <div key={idx} className="rounded-lg bg-zinc-950 p-3">
+                  <div className="text-[10px] font-mono uppercase text-zinc-500 mb-1">
+                    {m.role}
                   </div>
-                ))}
-              </div>
+                  {m.content && (
+                    <pre className="text-[11px] text-zinc-300 whitespace-pre-wrap break-words max-h-48 overflow-y-auto">
+                      {m.content}
+                    </pre>
+                  )}
+                  {m.toolCalls && m.toolCalls.length > 0 && (
+                    <pre className="mt-1 text-[11px] text-zinc-400 overflow-x-auto">
+                      tool_calls: {JSON.stringify(m.toolCalls, null, 2)}
+                    </pre>
+                  )}
+                </div>
+              ))}
             </div>
           )}
         </div>

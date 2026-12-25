@@ -1,6 +1,5 @@
 "use client";
 
-import { Shield, Siren } from "lucide-react";
 import { useState } from "react";
 import {
   LLM01_DEFENSE_COMPARISONS,
@@ -12,87 +11,75 @@ export function Llm01DefenseIrView() {
   const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>({});
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-10">
       <LabPageHeader
         owaspId="LLM01:2025"
         sectionLabel="対策 & インシデント対応"
         title="多層防御アーキテクチャ比較 & 被害時インシデント対応"
+        description="プロンプトの言い回しだけでは防げないため、設計分離・境界隔離・最小権限・出力DLPと監査ログの4層で守ります。"
       />
 
       {/* Defense-in-Depth Comparison */}
-      <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-5 space-y-4">
-        <div className="flex items-center gap-2">
-          <Shield className="h-5 w-5 text-emerald-400" />
-          <h3 className="text-base font-bold text-white">
-            脆弱版 vs 対策版：多層防御（Defense in Depth）の実装差分
-          </h3>
-        </div>
-        <p className="text-xs text-slate-400 leading-relaxed">
-          プロンプトの言い回しだけで Prompt Injection を100%防ぐことは原理的に不可能です。本アプリの対策版では以下の4層を組み合わせ、仮に1層目が突破されても実被害を防げる設計としています。
-        </p>
+      <section className="space-y-6">
+        <h3 className="text-base font-semibold text-zinc-200">
+          脆弱版 vs 対策版（4層防御の差分）
+        </h3>
 
-        <div className="space-y-3">
+        <div className="divide-y divide-zinc-800/70">
           {LLM01_DEFENSE_COMPARISONS.map((item) => (
-            <div
-              key={item.layer}
-              className="rounded-xl border border-slate-800 bg-slate-950/80 p-4 space-y-3"
-            >
-              <div className="text-sm font-bold text-cyan-300">{item.layer}</div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                <div className="rounded-lg border border-rose-500/30 bg-rose-950/20 p-3">
-                  <div className="font-semibold text-rose-300 mb-1">
-                    × Vulnerable（脆弱実装）
-                  </div>
-                  <p className="text-slate-300 leading-relaxed">
+            <div key={item.layer} className="py-6 first:pt-0 space-y-3.5">
+              <div className="text-base font-semibold text-zinc-100">
+                {item.layer}
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+                <div className="pl-3.5 border-l-2 border-red-500/50 space-y-1.5">
+                  <div className="font-medium text-red-400">脆弱実装</div>
+                  <p className="text-zinc-300 leading-7">
                     {item.vulnerablePattern}
                   </p>
                 </div>
-                <div className="rounded-lg border border-emerald-500/30 bg-emerald-950/20 p-3">
-                  <div className="font-semibold text-emerald-300 mb-1">
-                    ○ Secure（対策実装）
-                  </div>
-                  <p className="text-slate-300 leading-relaxed">
+                <div className="pl-3.5 border-l-2 border-emerald-500/50 space-y-1.5">
+                  <div className="font-medium text-emerald-400">対策実装</div>
+                  <p className="text-zinc-200 leading-7">
                     {item.securePattern}
                   </p>
                 </div>
               </div>
-              <div className="text-xs text-slate-400">
-                <strong className="text-slate-200">なぜ重要か:</strong>{" "}
-                {item.whyItMatters}
-              </div>
+              <p className="text-sm text-zinc-400 leading-relaxed">
+                理由: {item.whyItMatters}
+              </p>
             </div>
           ))}
         </div>
       </section>
 
       {/* Incident Response Playbook */}
-      <section className="rounded-xl border border-slate-800 bg-slate-900/70 p-5 space-y-4">
-        <div className="flex items-center gap-2">
-          <Siren className="h-5 w-5 text-amber-400" />
-          <h3 className="text-base font-bold text-white">
-            被害発生時のインシデント対応プレイブック（CSIRT / 運用チェックリスト）
+      <section className="space-y-5 pt-6 border-t border-zinc-800/70">
+        <div className="space-y-1.5">
+          <h3 className="text-base font-semibold text-zinc-200">
+            被害発生時のインシデント対応チェックリスト
           </h3>
+          <p className="text-sm text-zinc-400">
+            情報漏洩・不正ツール実行・回答改ざんが起きた際の CSIRT 対応手順です。
+          </p>
         </div>
-        <p className="text-xs text-slate-400">
-          実際にプロンプトインジェクションによる情報漏洩・不正ツール実行・回答改ざんが起きた際の対応手順を、確認しながらチェックできます。
-        </p>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {LLM01_INCIDENT_RESPONSE.map((step) => (
             <div
               key={step.phase}
-              className="rounded-xl border border-slate-800 bg-slate-950/80 p-4 space-y-2.5"
+              className="rounded-xl bg-zinc-900/50 p-5 space-y-3.5"
             >
-              <div className="text-sm font-bold text-amber-300">
+              <div className="text-sm font-semibold text-zinc-100">
                 {step.phaseLabelJa}
               </div>
-              <ul className="space-y-2">
+              <ul className="space-y-3">
                 {step.checklist.map((text, idx) => {
                   const key = `${step.phase}-${idx}`;
                   const checked = Boolean(checkedSteps[key]);
                   return (
                     <li key={key}>
-                      <label className="flex items-start gap-2.5 text-xs text-slate-300 cursor-pointer hover:text-white">
+                      <label className="flex items-start gap-2.5 text-sm text-zinc-300 leading-relaxed cursor-pointer hover:text-zinc-100">
                         <input
                           type="checkbox"
                           checked={checked}
@@ -102,9 +89,11 @@ export function Llm01DefenseIrView() {
                               [key]: !prev[key],
                             }))
                           }
-                          className="mt-0.5 rounded border-slate-600 bg-slate-900 text-cyan-500 focus:ring-cyan-500"
+                          className="mt-1 rounded border-zinc-700 bg-zinc-950 text-zinc-100 focus:ring-zinc-500"
                         />
-                        <span className={checked ? "line-through text-slate-500" : ""}>
+                        <span
+                          className={checked ? "line-through text-zinc-600" : ""}
+                        >
                           {text}
                         </span>
                       </label>

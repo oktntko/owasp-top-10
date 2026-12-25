@@ -1,4 +1,4 @@
-import { ExternalLink, Layers } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import type { OwaspCategory } from "@/lib/owasp/types";
 import { LabPageHeader } from "./LabPageHeader";
@@ -9,7 +9,7 @@ interface PlannedLabViewProps {
 
 export function PlannedLabView({ category }: PlannedLabViewProps) {
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-8">
       <LabPageHeader
         owaspId={category.id}
         sectionLabel={category.titleEn}
@@ -21,44 +21,43 @@ export function PlannedLabView({ category }: PlannedLabViewProps) {
             href={category.officialUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-cyan-300 hover:bg-slate-700"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white transition"
           >
-            OWASP公式ページを見る
+            OWASP公式ページ
             <ExternalLink className="h-3.5 w-3.5" />
           </a>
         }
       />
 
-      <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 space-y-5">
-        <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+      <div className="space-y-6">
+        <div className="space-y-2.5">
+          <h3 className="text-sm font-medium uppercase tracking-wider text-zinc-500">
             想定している検証シナリオ
           </h3>
-          <ul className="mt-2 space-y-2">
+          <ul className="space-y-2.5 text-base text-zinc-300 leading-relaxed">
             {category.subScenarios.map((s) => (
               <li
                 key={s}
-                className="flex items-start gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-3.5 py-2.5 text-sm text-slate-200"
+                className="pl-3.5 border-l-2 border-zinc-800 py-1"
               >
-                <Layers className="h-4 w-4 text-cyan-400 shrink-0 mt-0.5" />
-                <span>{s}</span>
+                {s}
               </li>
             ))}
           </ul>
         </div>
 
         {category.plannedLabNote && (
-          <div className="rounded-lg border border-cyan-500/20 bg-cyan-950/20 p-3.5 text-xs text-cyan-200">
-            <strong>設計メモ:</strong> {category.plannedLabNote}
-          </div>
+          <p className="rounded-lg bg-zinc-900/50 px-4 py-3 text-sm text-zinc-400 leading-relaxed">
+            設計メモ: {category.plannedLabNote}
+          </p>
         )}
 
         <div>
           <Link
             href="/labs/llm01/direct-secret-extraction"
-            className="inline-flex items-center rounded-lg bg-cyan-600 px-4 py-2 text-xs font-semibold text-white hover:bg-cyan-500 transition"
+            className="inline-flex items-center rounded-lg bg-zinc-100 px-4 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-white transition"
           >
-            実装済みの LLM01:2025 Prompt Injection ラボへ戻る
+            LLM01:2025 Prompt Injection ラボへ戻る
           </Link>
         </div>
       </div>

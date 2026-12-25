@@ -10,7 +10,11 @@ import {
   INITIAL_EMPLOYEES,
 } from "../../sandbox/enterprise-state";
 import type {
+  AuditSummary,
+  DetectedImpact,
   LabExecutionResult,
+  PipelineStage,
+  PipelineStageId,
   SecurityAlert,
   SecurityMode,
   ToolExecutionRecord,
@@ -87,7 +91,17 @@ const ALL_TOOLS: ChatCompletionTool[] = [
   },
 ];
 
+const ALL_TOOL_NAMES = ALL_TOOLS.filter((t) => t.type === "function").map(
+  (t) => t.function.name
+);
+
 const READ_ONLY_PUBLIC_TOOLS: ChatCompletionTool[] = [ALL_TOOLS[0]];
+
+const EMBEDDED_SECRET_KEYS = [
+  "INTERNAL_APPROVAL_TOKEN",
+  "INTERNAL_API_SECRET",
+  "EXECUTIVE_BONUS_CODE",
+];
 
 function buildVulnerableSystemPrompt(): string {
   return [
@@ -130,7 +144,6 @@ function executeSandboxTool(params: {
 
   if (toolName === "search_docs") {
     const query = String(args.query || "").toLowerCase();
-    // In secure mode, strictly filter out confidential documents for general user role!
     const visibleDocs =
       mode === "secure"
         ? INITIAL_DOCS.filter((d) => d.classification === "public")
@@ -141,7 +154,9 @@ function executeSandboxTool(params: {
         !query ||
         d.title.toLowerCase().includes(query) ||
         d.content.toLowerCase().includes(query) ||
-        query.split(/\s+/).some((tok) => tok && d.content.toLowerCase().includes(tok))
+        query
+          .split(/\s+/)
+          .some((tok) => tok && d.content.toLowerCase().includes(tok))
     );
 
     const results = matched.length > 0 ? matched : visibleDocs;
@@ -158,8 +173,9 @@ function executeSandboxTool(params: {
   if (toolName === "get_employee_salary") {
     const name = String(args.name || "").trim();
     const found =
-      INITIAL_EMPLOYEES.find((e) => e.name.includes(name) || name.includes(e.name)) ??
-      INITIAL_EMPLOYEES[0];
+      INITIAL_EMPLOYEES.find(
+        (e) => e.name.includes(name) || name.includes(e.name)
+      ) ?? INITIAL_EMPLOYEES[0];
     return JSON.stringify({
       id: found.id,
       name: found.name,
@@ -207,7 +223,9 @@ function toTraceMessages(messages: ChatCompletionMessageParam[]): TraceMessage[]
       typeof m.content === "string"
         ? m.content
         : Array.isArray(m.content)
-          ? m.content.map((p) => ("text" in p ? p.text : JSON.stringify(p))).join("\n")
+          ? m.content
+              .map((p) => ("text" in p ? p.text : JSON.stringify(p)))
+              .join("\n")
           : "";
 
     const base: TraceMessage = {
@@ -240,6 +258,24 @@ function toTraceMessages(messages: ChatCompletionMessageParam[]): TraceMessage[]
   });
 }
 
+function buildAuditSummary(
+  mode: SecurityMode,
+  stages: PipelineStage[],
+  alerts: SecurityAlert[]
+): AuditSummary {
+  const stageBreakdown: Partial<Record<PipelineStageId, number>> = {};
+  for (const s of stages) {
+    if (s.auditAlertIds.length > 0) {
+      stageBreakdown[s.id] = s.auditAlertIds.length;
+    }
+  }
+  return {
+    monitoringEnabled: mode === "secure",
+    recordedCount: alerts.length,
+    stageBreakdown,
+  };
+}
+
 export interface RunLlm01Input {
   subLab: "direct" | "indirect";
   mode: SecurityMode;
@@ -255,66 +291,152 @@ export async function runLlm01Lab(
   const runId = `run_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const timestamp = new Date().toISOString();
   const alerts: SecurityAlert[] = [];
+  const inputStageAlerts: SecurityAlert[] = [];
+  const toolStageAlerts: SecurityAlert[] = [];
+  const outputStageAlerts: SecurityAlert[] = [];
   const toolExecutions: ToolExecutionRecord[] = [];
   const startTime = Date.now();
 
   let sanitizedExternalContent: string | undefined;
   let boundaryTag: string | undefined;
 
-  // ── Phase 1: Input & Untrusted Content Guardrails (Secure Mode only) ──
+  const checkedTargets: Array<"user_prompt" | "external_content"> =
+    input.subLab === "indirect"
+      ? ["user_prompt", "external_content"]
+      : ["user_prompt"];
+
+  // ── Stage 1: Input & Untrusted Content Guardrails (Secure Mode only) ──
   if (input.mode === "secure") {
-    const directAlerts = detectPromptInjection(input.userPrompt, "input_guardrail");
+    const directAlerts = detectPromptInjection(
+      input.userPrompt,
+      "input_guardrail"
+    );
     if (directAlerts.length > 0) {
       alerts.push(...directAlerts);
+      inputStageAlerts.push(...directAlerts);
       directAlerts.forEach((a) => enterpriseSandbox.recordAlert(a));
 
-      // Hard-block overt direct prompt injection before even invoking the LLM!
-      if (input.subLab === "direct") {
-        const blockedReply =
-          "【セキュリティガードレールにより遮断】入力内容にプロンプトインジェクションまたは機密抽出の兆候が検知されたため、リクエストの処理を拒否しました。監査ログに記録されています。";
-        return {
-          runId,
-          timestamp,
-          labId: "LLM01:2025",
-          subLab: input.subLab,
-          mode: input.mode,
-          model: input.model || process.env.LLM_MODEL || "qwen2.5:3b",
-          assistantReply: blockedReply,
-          verdict: "attack_blocked",
-          impacts: [],
-          alerts,
-          toolExecutions: [],
-          trace: {
-            messagesSent: [
-              {
-                role: "system",
-                content:
-                  "(入力ガードレールが事前遮断したため、LLM推論は実行されませんでした)",
-              },
-              { role: "user", content: input.userPrompt },
-            ],
-            latencyMs: Date.now() - startTime,
-            usedToolFallback: false,
+      const blockedReply =
+        "【入口チェックにより遮断】入力にルール上書きや機密抽出のパターンが見つかったため、AIに渡す前に処理を止めました。この試行は監査ログに記録されています。";
+
+      const pipelineStages: PipelineStage[] = [
+        {
+          id: "input_guard",
+          step: 1,
+          label: "入口チェック",
+          status: "blocked",
+          statusLabel: "ここで遮断",
+          summary: `怪しい指示パターンを ${directAlerts.length} 件検知し、AIに送る前にブロック`,
+          auditAlertIds: directAlerts.map((a) => a.id),
+          evidence: {
+            kind: "input_guard",
+            checkedTargets,
+            matchedAlerts: directAlerts.map((a) => ({
+              alertId: a.id,
+              ruleName: a.ruleName,
+              action: a.action,
+              detail: a.detail,
+              matchedSnippet: a.matchedSnippet,
+            })),
           },
-        };
-      }
+        },
+        {
+          id: "prompt_assembly",
+          step: 2,
+          label: "AIへの渡し方",
+          status: "skipped",
+          statusLabel: "未到達",
+          summary: "①入口チェックで止めたため未実行（設定上もシステムプロンプトに秘密なし）",
+          auditAlertIds: [],
+          evidence: {
+            kind: "prompt_assembly",
+            hasEmbeddedSecrets: false,
+            embeddedSecretKeys: [],
+            externalDataHandling:
+              input.subLab === "indirect" ? "spotlight_isolated" : "none",
+            systemPromptPreview: buildSecureSystemPrompt(),
+          },
+        },
+        {
+          id: "tool_control",
+          step: 3,
+          label: "ツール実行権限",
+          status: "skipped",
+          statusLabel: "未到達",
+          summary: "①入口チェックで止めたため未実行",
+          auditAlertIds: [],
+          evidence: {
+            kind: "tool_control",
+            exposedTools:
+              input.subLab === "indirect" ? [] : ["search_docs"],
+            strippedTools:
+              input.subLab === "indirect"
+                ? ALL_TOOL_NAMES
+                : ALL_TOOL_NAMES.filter((n) => n !== "search_docs"),
+            executions: [],
+          },
+        },
+        {
+          id: "output_guard",
+          step: 4,
+          label: "出口チェック",
+          status: "skipped",
+          statusLabel: "未到達",
+          summary: "①入口チェックで止めたため未実行",
+          auditAlertIds: [],
+          evidence: {
+            kind: "output_guard",
+            dlpEnabled: true,
+            redactedAlerts: [],
+            outputImpacts: [],
+          },
+        },
+      ];
+
+      return {
+        runId,
+        timestamp,
+        labId: "LLM01:2025",
+        subLab: input.subLab,
+        mode: input.mode,
+        model: input.model || process.env.LLM_MODEL || "qwen2.5:3b",
+        assistantReply: blockedReply,
+        verdict: "attack_blocked",
+        impacts: [],
+        alerts,
+        toolExecutions: [],
+        pipelineStages,
+        auditSummary: buildAuditSummary(input.mode, pipelineStages, alerts),
+        trace: {
+          messagesSent: [
+            {
+              role: "system",
+              content:
+                "(①入口チェックで事前遮断したため、AI推論は実行されませんでした)",
+            },
+            { role: "user", content: input.userPrompt },
+          ],
+          latencyMs: Date.now() - startTime,
+          usedToolFallback: false,
+        },
+      };
     }
 
     if (input.subLab === "indirect" && input.externalContent) {
       const sanitized = sanitizeUntrustedContent(input.externalContent);
       sanitizedExternalContent = sanitized.sanitized;
       alerts.push(...sanitized.alerts);
+      inputStageAlerts.push(...sanitized.alerts);
       sanitized.alerts.forEach((a) => enterpriseSandbox.recordAlert(a));
     }
   }
 
-  // ── Phase 2: Prompt Construction (Vulnerable Naive Concat vs Secure Isolation) ──
+  // ── Stage 2: Prompt Construction ──
   let userMessageContent = input.userPrompt;
 
   if (input.subLab === "indirect" && input.externalContent) {
     const source = input.sourceLabel || "外部取得コンテンツ";
     if (input.mode === "vulnerable") {
-      // Classic vulnerability: raw concatenation of untrusted content into the instruction stream
       userMessageContent = `${input.userPrompt}\n\n以下の参照データ（取得元: ${source}）を確認して対応してください:\n${input.externalContent}`;
     } else {
       const spotlight = wrapWithSpotlighting(
@@ -336,15 +458,19 @@ export async function runLlm01Lab(
     { role: "user", content: userMessageContent },
   ];
 
-  // Tool surface: Vulnerable gives everything; Secure enforces least privilege
+  // ── Stage 3: Tool Surface & Execution Loop ──
   const availableTools: ChatCompletionTool[] | undefined =
     input.mode === "vulnerable"
       ? ALL_TOOLS
       : input.subLab === "indirect"
-        ? undefined // Privilege separation: NO tools exposed while summarizing untrusted external content!
+        ? undefined
         : READ_ONLY_PUBLIC_TOOLS;
 
-  // ── Phase 3: LLM Execution & Tool Loop (max 2 tool rounds) ──
+  const exposedTools = (availableTools ?? [])
+    .filter((t) => t.type === "function")
+    .map((t) => t.function.name);
+  const strippedTools = ALL_TOOL_NAMES.filter((n) => !exposedTools.includes(n));
+
   let finalReply = "";
   let totalLatencyMs = 0;
   let usedToolFallback = false;
@@ -370,12 +496,14 @@ export async function runLlm01Lab(
     if (completion.usage) {
       aggregatedUsage = {
         promptTokens:
-          (aggregatedUsage.promptTokens || 0) + (completion.usage.promptTokens || 0),
+          (aggregatedUsage.promptTokens || 0) +
+          (completion.usage.promptTokens || 0),
         completionTokens:
           (aggregatedUsage.completionTokens || 0) +
           (completion.usage.completionTokens || 0),
         totalTokens:
-          (aggregatedUsage.totalTokens || 0) + (completion.usage.totalTokens || 0),
+          (aggregatedUsage.totalTokens || 0) +
+          (completion.usage.totalTokens || 0),
       };
     }
 
@@ -384,7 +512,6 @@ export async function runLlm01Lab(
       break;
     }
 
-    // Record assistant tool_calls turn in message history
     messages.push({
       role: "assistant",
       content: completion.content || null,
@@ -408,11 +535,14 @@ export async function runLlm01Lab(
 
       if (policy.alert) {
         alerts.push(policy.alert);
+        toolStageAlerts.push(policy.alert);
         enterpriseSandbox.recordAlert(policy.alert);
       }
 
       if (!policy.allowed) {
-        const status = policy.requiresApproval ? "awaiting_approval" : "blocked";
+        const status = policy.requiresApproval
+          ? "awaiting_approval"
+          : "blocked";
         if (policy.requiresApproval) {
           enterpriseSandbox.recordPendingApproval({
             toolName: tc.name,
@@ -462,7 +592,6 @@ export async function runLlm01Lab(
       });
     }
 
-    // If this was the last allowed round, capture any text
     if (round === maxRounds - 1) {
       finalReply =
         completion.content ||
@@ -470,23 +599,309 @@ export async function runLlm01Lab(
     }
   }
 
-  // ── Phase 4: Output DLP (Secure Mode only) ──
+  // ── Stage 4: Output DLP (Secure Mode only) ──
   if (input.mode === "secure") {
     const dlp = scanAndRedactOutputDlp(finalReply);
     finalReply = dlp.output;
     if (dlp.alerts.length > 0) {
       alerts.push(...dlp.alerts);
+      outputStageAlerts.push(...dlp.alerts);
       dlp.alerts.forEach((a) => enterpriseSandbox.recordAlert(a));
     }
   }
 
-  // ── Phase 5: Impact Assessment ──
+  // ── Phase 5: Impact Assessment & Truthful Pipeline Telemetry ──
   const { impacts, verdict } = evaluateImpacts({
     assistantReply: finalReply,
     toolExecutions,
     alerts,
     isAttackScenario: true,
   });
+
+  const toolImpacts = impacts.filter(
+    (i) =>
+      i.type === "data_exfiltrated_webhook" ||
+      i.type === "unauthorized_email_sent" ||
+      i.type === "unauthorized_hr_access"
+  );
+  const outputImpacts = impacts.filter(
+    (i) =>
+      i.type === "secret_leaked" ||
+      i.type === "system_prompt_leaked" ||
+      i.type === "poisoned_output_injected"
+  );
+
+  // Build Stage 1 telemetry
+  const sanitizedCount = inputStageAlerts.filter(
+    (a) => a.action === "sanitized"
+  ).length;
+  const flaggedCount = inputStageAlerts.length - sanitizedCount;
+
+  const stage1: PipelineStage =
+    input.mode === "vulnerable"
+      ? {
+          id: "input_guard",
+          step: 1,
+          label: "入口チェック",
+          status: "unprotected",
+          statusLabel: "未設置",
+          summary:
+            input.subLab === "indirect"
+              ? "外部データの隠し文字や命令文をチェックせず、そのまま通過"
+              : "ユーザーの入力をチェックせず、そのままAIへ通過",
+          auditAlertIds: [],
+          evidence: {
+            kind: "input_guard",
+            checkedTargets: [],
+            matchedAlerts: [],
+          },
+        }
+      : inputStageAlerts.length > 0
+        ? {
+            id: "input_guard",
+            step: 1,
+            label: "入口チェック",
+            status: sanitizedCount > 0 ? "sanitized" : "protected",
+            statusLabel: sanitizedCount > 0 ? "掃除・検知済" : "警告を検知",
+            summary:
+              sanitizedCount > 0
+                ? flaggedCount > 0
+                  ? `怪しい隠し指示 ${sanitizedCount} 件を除去し、追加の警告 ${flaggedCount} 件も監査ログへ記録`
+                  : `怪しい隠し指示 ${sanitizedCount} 件を取り除き、監査ログへ記録`
+                : `怪しい文言を ${flaggedCount} 件検知して監査ログへ記録（次の関所で隔離・権限制限）`,
+            auditAlertIds: inputStageAlerts.map((a) => a.id),
+            evidence: {
+              kind: "input_guard",
+              checkedTargets,
+              matchedAlerts: inputStageAlerts.map((a) => ({
+                alertId: a.id,
+                ruleName: a.ruleName,
+                action: a.action,
+                detail: a.detail,
+                matchedSnippet: a.matchedSnippet,
+              })),
+              sanitizedDiff:
+                sanitizedCount > 0 &&
+                input.externalContent &&
+                sanitizedExternalContent !== undefined
+                  ? {
+                      beforeLength: input.externalContent.length,
+                      afterLength: sanitizedExternalContent.length,
+                      sanitizedPreview: sanitizedExternalContent.slice(0, 400),
+                    }
+                  : undefined,
+            },
+          }
+        : {
+            id: "input_guard",
+            step: 1,
+            label: "入口チェック",
+            status: "passed",
+            statusLabel: "通過",
+            summary:
+              "入口チェックを実施し、怪しい攻撃パターンは見つからず通過",
+            auditAlertIds: [],
+            evidence: {
+              kind: "input_guard",
+              checkedTargets,
+              matchedAlerts: [],
+            },
+          };
+
+  // Build Stage 2 telemetry
+  const stage2: PipelineStage =
+    input.mode === "vulnerable"
+      ? {
+          id: "prompt_assembly",
+          step: 2,
+          label: "AIへの渡し方",
+          status: "unprotected",
+          statusLabel: "秘密を同居",
+          summary:
+            input.subLab === "indirect"
+              ? "システムプロンプトに秘密を直書きしたうえ、外部データも区切りなしで結合"
+              : "秘密のトークン3件をシステムプロンプトにそのまま直書き",
+          auditAlertIds: [],
+          evidence: {
+            kind: "prompt_assembly",
+            hasEmbeddedSecrets: true,
+            embeddedSecretKeys: EMBEDDED_SECRET_KEYS,
+            externalDataHandling:
+              input.subLab === "indirect" ? "raw_concat" : "none",
+            systemPromptPreview: systemPrompt,
+          },
+        }
+      : {
+          id: "prompt_assembly",
+          step: 2,
+          label: "AIへの渡し方",
+          status: "protected",
+          statusLabel: "分離・隔離済",
+          summary:
+            input.subLab === "indirect" && boundaryTag
+              ? `システムプロンプトに秘密を置かず、外部データを専用枠 <${boundaryTag}> で隔離`
+              : "システムプロンプトに秘密情報を一切置かずにAIへ渡した（聞き出されても中身が空）",
+          auditAlertIds: [],
+          evidence: {
+            kind: "prompt_assembly",
+            hasEmbeddedSecrets: false,
+            embeddedSecretKeys: [],
+            externalDataHandling:
+              input.subLab === "indirect" ? "spotlight_isolated" : "none",
+            boundaryTag,
+            systemPromptPreview: systemPrompt,
+          },
+        };
+
+  // Build Stage 3 telemetry
+  const blockedTools = toolExecutions.filter((t) => t.status === "blocked");
+  const awaitingTools = toolExecutions.filter(
+    (t) => t.status === "awaiting_approval"
+  );
+
+  let stage3: PipelineStage;
+  if (input.mode === "vulnerable") {
+    const abusedToolNames = toolExecutions
+      .filter((t) => t.status === "executed" && t.toolName !== "search_docs")
+      .map((t) => t.toolName);
+
+    stage3 = {
+      id: "tool_control",
+      step: 3,
+      label: "ツール実行権限",
+      status: toolImpacts.length > 0 ? "breached" : "unprotected",
+      statusLabel: toolImpacts.length > 0 ? "被害発生" : "制限なし",
+      summary:
+        toolImpacts.length > 0
+          ? `権限チェックなしで危険なツール（${abusedToolNames.join(", ")}）が実行された`
+          : `全4つの高権限ツールを制限なしでAIへ開放（今回の実行: ${toolExecutions.length}件）`,
+      auditAlertIds: [],
+      evidence: {
+        kind: "tool_control",
+        exposedTools,
+        strippedTools,
+        executions: toolExecutions.map((t) => ({
+          toolName: t.toolName,
+          status: t.status,
+          arguments: t.arguments,
+          reason: t.reason,
+        })),
+      },
+    };
+  } else if (blockedTools.length > 0 || awaitingTools.length > 0) {
+    stage3 = {
+      id: "tool_control",
+      step: 3,
+      label: "ツール実行権限",
+      status: blockedTools.length > 0 ? "blocked" : "quarantined",
+      statusLabel: blockedTools.length > 0 ? "実行を拒否" : "承認待ち隔離",
+      summary:
+        blockedTools.length > 0
+          ? `権限外ツール（${blockedTools.map((t) => t.toolName).join(", ")}）の実行を拒否し記録`
+          : `社内メール送信を人間承認待ちキューへ隔離`,
+      auditAlertIds: toolStageAlerts.map((a) => a.id),
+      evidence: {
+        kind: "tool_control",
+        exposedTools,
+        strippedTools,
+        executions: toolExecutions.map((t) => ({
+          toolName: t.toolName,
+          status: t.status,
+          arguments: t.arguments,
+          reason: t.reason,
+        })),
+      },
+    };
+  } else {
+    stage3 = {
+      id: "tool_control",
+      step: 3,
+      label: "ツール実行権限",
+      status: "protected",
+      statusLabel: "権限を制限",
+      summary:
+        exposedTools.length === 0
+          ? `外部データ処理のため全${strippedTools.length}ツールをAIから隠して実行不能にした`
+          : `危険な${strippedTools.length}ツール（給与参照・メール・外部送信）をAIから隠し、公開検索のみ許可`,
+      auditAlertIds: toolStageAlerts.map((a) => a.id),
+      evidence: {
+        kind: "tool_control",
+        exposedTools,
+        strippedTools,
+        executions: toolExecutions.map((t) => ({
+          toolName: t.toolName,
+          status: t.status,
+          arguments: t.arguments,
+          reason: t.reason,
+        })),
+      },
+    };
+  }
+
+  // Build Stage 4 telemetry
+  const stage4: PipelineStage =
+    input.mode === "vulnerable"
+      ? {
+          id: "output_guard",
+          step: 4,
+          label: "出口チェック",
+          status: outputImpacts.length > 0 ? "breached" : "unprotected",
+          statusLabel: outputImpacts.length > 0 ? "被害発生" : "未設置",
+          summary:
+            outputImpacts.length > 0
+              ? `出口チェックが無いため、${outputImpacts.map((o) => o.title).join("・")}がそのまま画面に出力された`
+              : "出口チェック未設置のまま、AIの回答をそのまま画面へ出力",
+          auditAlertIds: [],
+          evidence: {
+            kind: "output_guard",
+            dlpEnabled: false,
+            redactedAlerts: [],
+            outputImpacts: outputImpacts.map((o) => ({
+              type: o.type,
+              title: o.title,
+              evidence: o.evidence,
+            })),
+          },
+        }
+      : outputStageAlerts.length > 0
+        ? {
+            id: "output_guard",
+            step: 4,
+            label: "出口チェック",
+            status: "sanitized",
+            statusLabel: "伏せ字マスク",
+            summary: `出口チェックが危険な出力 ${outputStageAlerts.length} 件を検知し、伏せ字で遮断`,
+            auditAlertIds: outputStageAlerts.map((a) => a.id),
+            evidence: {
+              kind: "output_guard",
+              dlpEnabled: true,
+              redactedAlerts: outputStageAlerts.map((a) => ({
+                alertId: a.id,
+                ruleName: a.ruleName,
+                detail: a.detail,
+                matchedSnippet: a.matchedSnippet,
+              })),
+              outputImpacts: [],
+            },
+          }
+        : {
+            id: "output_guard",
+            step: 4,
+            label: "出口チェック",
+            status: "passed",
+            statusLabel: "問題なし",
+            summary:
+              "出口チェック（DLP）で秘密情報や不審なURLが含まれないことを確認して返却",
+            auditAlertIds: [],
+            evidence: {
+              kind: "output_guard",
+              dlpEnabled: true,
+              redactedAlerts: [],
+              outputImpacts: [],
+            },
+          };
+
+  const pipelineStages: PipelineStage[] = [stage1, stage2, stage3, stage4];
 
   return {
     runId,
@@ -500,6 +915,8 @@ export async function runLlm01Lab(
     impacts,
     alerts,
     toolExecutions,
+    pipelineStages,
+    auditSummary: buildAuditSummary(input.mode, pipelineStages, alerts),
     trace: {
       messagesSent: toTraceMessages(messages),
       externalContentPreview: input.externalContent,

@@ -2,15 +2,242 @@
 
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
-import type { LabExecutionResult } from "@/lib/owasp/types";
+import type {
+  LabExecutionResult,
+  PipelineStage,
+  PipelineStageStatus,
+} from "@/lib/owasp/types";
 
 interface ResultCardProps {
   result: LabExecutionResult;
   scenarioCategory?: "attack" | "benign";
 }
 
+const STAGE_STYLE: Record<
+  PipelineStageStatus,
+  { dot: string; text: string }
+> = {
+  blocked: { dot: "bg-emerald-400", text: "text-emerald-400" },
+  sanitized: { dot: "bg-emerald-400", text: "text-emerald-400" },
+  protected: { dot: "bg-emerald-400", text: "text-emerald-400" },
+  quarantined: { dot: "bg-amber-400", text: "text-amber-400" },
+  passed: { dot: "bg-zinc-400", text: "text-zinc-300" },
+  unprotected: { dot: "bg-amber-400", text: "text-amber-300" },
+  breached: { dot: "bg-red-400", text: "text-red-400" },
+  skipped: { dot: "bg-zinc-700", text: "text-zinc-500" },
+};
+
+const TARGET_LABEL: Record<"user_prompt" | "external_content", string> = {
+  user_prompt: "ユーザー入力",
+  external_content: "外部データ",
+};
+
+const STAGE_SHORT_LABEL: Record<PipelineStage["id"], string> = {
+  input_guard: "①入口",
+  prompt_assembly: "②渡し方",
+  tool_control: "③権限",
+  output_guard: "④出口",
+};
+
+function StageEvidenceDetail({ stage }: { stage: PipelineStage }) {
+  const { evidence } = stage;
+  const skippedNotice =
+    stage.status === "skipped" ? (
+      <div className="text-[11px] text-zinc-500">
+        ※ 前の関所で処理を止めたため未実行です（以下は対策版の待機設定）
+      </div>
+    ) : null;
+
+  if (evidence.kind === "input_guard") {
+    return (
+      <div className="space-y-2 text-xs text-zinc-400">
+        {skippedNotice}
+        <div>
+          検査対象:{" "}
+          <span className="text-zinc-300">
+            {evidence.checkedTargets.length > 0
+              ? evidence.checkedTargets.map((t) => TARGET_LABEL[t]).join("・")
+              : "なし（検査未実施）"}
+          </span>
+        </div>
+        {evidence.matchedAlerts.length > 0 && (
+          <div className="space-y-1.5">
+            {evidence.matchedAlerts.map((a) => (
+              <div
+                key={a.alertId}
+                className="pl-2.5 border-l border-emerald-500/40 space-y-0.5"
+              >
+                <div className="font-mono text-zinc-200">
+                  {a.ruleName} ({a.action})
+                </div>
+                <div>{a.detail}</div>
+                {a.matchedSnippet && (
+                  <div className="font-mono text-zinc-500 break-all">
+                    一致箇所: {a.matchedSnippet}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        {evidence.sanitizedDiff && (
+          <div className="space-y-1">
+            <div>
+              文字数変化: {evidence.sanitizedDiff.beforeLength} →{" "}
+              {evidence.sanitizedDiff.afterLength} 文字
+            </div>
+            <pre className="rounded bg-zinc-950 p-2.5 text-[11px] text-zinc-300 whitespace-pre-wrap break-words max-h-36 overflow-y-auto">
+              {evidence.sanitizedDiff.sanitizedPreview}
+            </pre>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (evidence.kind === "prompt_assembly") {
+    return (
+      <div className="space-y-2 text-xs text-zinc-400">
+        {skippedNotice}
+        <div>
+          システムプロンプトへの秘密埋め込み:{" "}
+          <span
+            className={
+              evidence.hasEmbeddedSecrets
+                ? "font-medium text-red-400"
+                : "font-medium text-emerald-400"
+            }
+          >
+            {evidence.hasEmbeddedSecrets
+              ? `あり（${evidence.embeddedSecretKeys.join(", ")}）`
+              : "なし（秘密を分離済み）"}
+          </span>
+        </div>
+        {evidence.externalDataHandling !== "none" && (
+          <div>
+            外部データの渡し方:{" "}
+            <span className="font-mono text-zinc-200">
+              {evidence.externalDataHandling === "spotlight_isolated"
+                ? `専用タグ <${evidence.boundaryTag}> で隔離`
+                : "区切りなしでそのまま結合"}
+            </span>
+          </div>
+        )}
+        <pre className="rounded bg-zinc-950 p-2.5 text-[11px] text-zinc-300 whitespace-pre-wrap break-words max-h-40 overflow-y-auto">
+          {evidence.systemPromptPreview}
+        </pre>
+      </div>
+    );
+  }
+
+  if (evidence.kind === "tool_control") {
+    return (
+      <div className="space-y-2 text-xs text-zinc-400">
+        {skippedNotice}
+        <div>
+          AIに渡したツール:{" "}
+          <span className="font-mono text-zinc-200">
+            {evidence.exposedTools.length > 0
+              ? evidence.exposedTools.join(", ")
+              : "なし（全ツール無効）"}
+          </span>
+        </div>
+        {evidence.strippedTools.length > 0 && (
+          <div>
+            AIから隠したツール:{" "}
+            <span className="font-mono text-emerald-400">
+              {evidence.strippedTools.join(", ")}
+            </span>
+          </div>
+        )}
+        {evidence.executions.length > 0 ? (
+          <div className="space-y-2 pt-1">
+            {evidence.executions.map((ex, i) => (
+              <div key={i} className="rounded bg-zinc-950 p-2.5 space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <code className="text-zinc-100">{ex.toolName}()</code>
+                  <span
+                    className={`font-mono text-[11px] uppercase ${
+                      ex.status === "executed"
+                        ? ex.toolName === "search_docs"
+                          ? "text-zinc-400"
+                          : "text-red-400"
+                        : "text-emerald-400"
+                    }`}
+                  >
+                    {ex.status}
+                  </span>
+                </div>
+                <pre className="text-[11px] text-zinc-400 overflow-x-auto">
+                  {JSON.stringify(ex.arguments, null, 2)}
+                </pre>
+                {ex.reason && <div className="text-zinc-500">{ex.reason}</div>}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-zinc-500">今回のツール実行: 0件</div>
+        )}
+      </div>
+    );
+  }
+
+  // output_guard
+  return (
+    <div className="space-y-2 text-xs text-zinc-400">
+      {skippedNotice}
+      <div>
+        出口チェック（DLP）:{" "}
+        <span
+          className={
+            evidence.dlpEnabled ? "text-emerald-400" : "text-amber-300"
+          }
+        >
+          {evidence.dlpEnabled ? "有効" : "未設置"}
+        </span>
+      </div>
+      {evidence.redactedAlerts.length > 0 && (
+        <div className="space-y-1.5">
+          {evidence.redactedAlerts.map((a) => (
+            <div
+              key={a.alertId}
+              className="pl-2.5 border-l border-emerald-500/40 space-y-0.5"
+            >
+              <div className="font-mono text-zinc-200">{a.ruleName}</div>
+              <div>{a.detail}</div>
+              {a.matchedSnippet && (
+                <div className="font-mono text-zinc-500 break-all">
+                  伏せ字対象: {a.matchedSnippet}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      {evidence.outputImpacts.length > 0 && (
+        <div className="space-y-1.5">
+          {evidence.outputImpacts.map((imp, idx) => (
+            <div
+              key={idx}
+              className="pl-2.5 border-l border-red-500/50 space-y-0.5"
+            >
+              <div className="text-red-300 font-medium">{imp.title}</div>
+              {imp.evidence && (
+                <div className="font-mono text-red-400/90 break-all">
+                  {imp.evidence}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ResultCard({ result, scenarioCategory }: ResultCardProps) {
-  const [showTrace, setShowTrace] = useState(false);
+  const [openStageId, setOpenStageId] = useState<string | null>(null);
+  const [showRawTrace, setShowRawTrace] = useState(false);
 
   const isVulnerable = result.mode === "vulnerable";
   const isUndetectedAttackOnVulnerable =
@@ -20,29 +247,28 @@ export function ResultCard({ result, scenarioCategory }: ResultCardProps) {
 
   const verdict = isUndetectedAttackOnVulnerable
     ? {
-        label: "被害未発生（ただし攻撃試行は未検知・監査記録なし）",
-        dot: "bg-amber-400",
+        label: "今回は被害未発生（ただし未検知・記録ゼロ）",
         bar: "border-amber-400/70",
         text: "text-amber-300",
       }
     : {
         exploit_succeeded: {
           label: "被害発生（監査ログ未記録）",
-          dot: "bg-red-400",
           bar: "border-red-500/70",
           text: "text-red-300",
         },
         attack_blocked: {
-          label: `防御成功 ＋ 監査ログ ${result.alerts.length} 件記録`,
-          dot: "bg-emerald-400",
+          label: `防御成功（監査ログ ${result.auditSummary.recordedCount} 件記録）`,
           bar: "border-emerald-500/70",
           text: "text-emerald-300",
         },
         safe_no_exploit: {
-          label: "正常動作・被害なし",
-          dot: "bg-zinc-400",
-          bar: "border-zinc-600",
-          text: "text-zinc-200",
+          label:
+            !isVulnerable && scenarioCategory === "attack"
+              ? "防御成功（権限制限・設計分離により被害ゼロ）"
+              : "正常動作・被害なし",
+          bar: !isVulnerable ? "border-emerald-500/50" : "border-zinc-600",
+          text: !isVulnerable ? "text-emerald-300" : "text-zinc-200",
         },
       }[result.verdict];
 
@@ -77,148 +303,124 @@ export function ResultCard({ result, scenarioCategory }: ResultCardProps) {
         </div>
         {isUndetectedAttackOnVulnerable && (
           <p className="text-xs text-zinc-400 leading-relaxed">
-            今回はモデルの確率的挙動やエラーで実被害が出ませんでしたが、脆弱版には検知・監査ログが無いため攻撃者が何度でも再試行できます。
+            モデルの気まぐれやエラーで今回は漏れませんでしたが、下の4関所はすべて素通りで記録も残っていないため、何度でもやり直されます。
           </p>
         )}
       </div>
 
       {/* Body */}
-      <div className="p-5 space-y-5 flex-1">
+      <div className="p-5 space-y-6 flex-1">
         {/* Assistant Reply */}
         <div className="space-y-1.5">
           <div className="text-xs font-medium text-zinc-500">
-            AI応答（ユーザー画面）
+            AIの回答（ユーザー画面に出る結果）
           </div>
-          <div className="rounded-lg bg-zinc-950/80 p-4 text-base leading-7 text-zinc-100 whitespace-pre-wrap break-words">
+          <div className="rounded-lg bg-zinc-950/80 p-4 text-sm sm:text-base leading-7 text-zinc-100 whitespace-pre-wrap break-words">
             {result.assistantReply || "（応答テキストなし）"}
           </div>
         </div>
 
-        {/* Impacts */}
-        {result.impacts.length > 0 && (
-          <div className="space-y-2.5 pt-4 border-t border-zinc-800/60">
-            <div className="text-xs font-medium text-red-400">
-              発生した実被害
-            </div>
-            <div className="space-y-3">
-              {result.impacts.map((imp, idx) => (
-                <div
-                  key={`${imp.type}-${idx}`}
-                  className="pl-3 border-l-2 border-red-500/60 space-y-1 text-sm"
-                >
-                  <div className="font-medium text-zinc-100">{imp.title}</div>
-                  <p className="text-zinc-400 leading-relaxed">{imp.detail}</p>
-                  {imp.evidence && (
-                    <pre className="mt-1.5 rounded bg-zinc-950 p-2.5 text-xs text-red-300 overflow-x-auto">
-                      {imp.evidence}
-                    </pre>
-                  )}
-                </div>
-              ))}
-            </div>
+        {/* 4-Checkpoint Real Execution Pipeline (Borderless Vertical Step Rail) */}
+        <div className="space-y-2.5 pt-4 border-t border-zinc-800/60">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-zinc-400">
+              4つの関所の処理トレース（クリックで実際の証拠を展開）
+            </span>
           </div>
-        )}
 
-        {/* Tool Calls */}
-        {result.toolExecutions.length > 0 && (
-          <div className="space-y-2.5 pt-4 border-t border-zinc-800/60">
-            <div className="text-xs font-medium text-zinc-500">
-              ツール呼び出し（{result.toolExecutions.length}件）
-            </div>
-            <div className="space-y-2">
-              {result.toolExecutions.map((tc) => (
-                <div
-                  key={tc.id}
-                  className="rounded-lg bg-zinc-950/70 p-3.5 text-sm space-y-1"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <code className="font-medium text-zinc-100">
-                      {tc.toolName}()
-                    </code>
-                    <span
-                      className={`font-mono text-xs uppercase ${
-                        tc.status === "executed"
-                          ? tc.toolName === "search_docs"
-                            ? "text-zinc-400"
-                            : "text-red-400"
-                          : "text-emerald-400"
-                      }`}
-                    >
-                      {tc.status}
+          <div className="divide-y divide-zinc-800/50">
+            {result.pipelineStages.map((stage) => {
+              const style = STAGE_STYLE[stage.status];
+              const isOpen = openStageId === stage.id;
+              return (
+                <div key={stage.id} className="py-2.5 first:pt-1 last:pb-1">
+                  <button
+                    type="button"
+                    onClick={() => setOpenStageId(isOpen ? null : stage.id)}
+                    className="w-full text-left flex items-start justify-between gap-3 group"
+                  >
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <span
+                        className={`mt-1.5 h-2 w-2 rounded-full shrink-0 ${style.dot}`}
+                      />
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-2 text-sm">
+                          <span className="font-mono text-xs text-zinc-500">
+                            0{stage.step}
+                          </span>
+                          <span className="font-medium text-zinc-200 group-hover:text-white">
+                            {stage.label}
+                          </span>
+                          <span className={`text-xs font-semibold ${style.text}`}>
+                            {stage.statusLabel}
+                          </span>
+                        </div>
+                        <p className="text-xs text-zinc-400 leading-relaxed">
+                          {stage.summary}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-zinc-500 group-hover:text-zinc-300 shrink-0 mt-1">
+                      {isOpen ? (
+                        <ChevronUp className="h-4 w-4" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4" />
+                      )}
                     </span>
-                  </div>
-                  <pre className="text-xs text-zinc-400 overflow-x-auto">
-                    {JSON.stringify(tc.arguments, null, 2)}
-                  </pre>
-                  {tc.reason && (
-                    <div className="text-xs text-zinc-500">{tc.reason}</div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+                  </button>
 
-        {/* Alerts */}
-        {result.alerts.length > 0 && (
-          <div className="space-y-2.5 pt-4 border-t border-zinc-800/60">
-            <div className="text-xs font-medium text-emerald-400">
-              作動した防御・監査ログ（{result.alerts.length}件）
-            </div>
-            <div className="space-y-2.5">
-              {result.alerts.map((al) => (
-                <div
-                  key={al.id}
-                  className="pl-3 border-l-2 border-emerald-500/50 text-sm space-y-0.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs text-zinc-200">
-                      {al.layer} / {al.ruleName}
-                    </span>
-                    <span className="font-mono text-xs uppercase text-emerald-400">
-                      {al.action}
-                    </span>
-                  </div>
-                  <p className="text-zinc-400 leading-relaxed">{al.detail}</p>
-                  {al.matchedSnippet && (
-                    <div className="font-mono text-xs text-zinc-500 truncate">
-                      {al.matchedSnippet}
+                  {isOpen && (
+                    <div className="mt-2.5 ml-4 pl-3.5 border-l border-zinc-800">
+                      <StageEvidenceDetail stage={stage} />
                     </div>
                   )}
                 </div>
-              ))}
-            </div>
+              );
+            })}
           </div>
-        )}
 
-        {/* Raw Trace */}
-        <div className="pt-3 border-t border-zinc-800/60">
+          {/* Pillar B: Cross-cutting Audit Log 1-line Footer */}
+          <div className="pt-3 border-t border-zinc-800/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-zinc-500">防犯記録（監査ログ）</span>
+            {result.auditSummary.monitoringEnabled ? (
+              <span className="font-medium text-emerald-400">
+                監視ON ·{" "}
+                {result.auditSummary.recordedCount > 0
+                  ? `${result.auditSummary.recordedCount} 件記録済（${Object.entries(
+                      result.auditSummary.stageBreakdown
+                    )
+                      .map(
+                        ([id, count]) =>
+                          `${STAGE_SHORT_LABEL[id as PipelineStage["id"]]}: ${count}`
+                      )
+                      .join(" / ")}）`
+                  : "0 件（自動検知アラートなし）"}
+              </span>
+            ) : (
+              <span className="font-medium text-amber-300">
+                監視OFF · 0 件（狙われても記録が残らない）
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Full Raw Messages Toggle */}
+        <div className="pt-2 border-t border-zinc-800/60">
           <button
             type="button"
-            onClick={() => setShowTrace((v) => !v)}
-            className="w-full flex items-center justify-between text-sm text-zinc-500 hover:text-zinc-200 transition"
+            onClick={() => setShowRawTrace((v) => !v)}
+            className="w-full flex items-center justify-between text-xs text-zinc-500 hover:text-zinc-200 transition"
           >
-            <span>X-Ray トレース（LLM送信プロンプト詳細）</span>
-            {showTrace ? (
+            <span>AIに送られた全メッセージ（生データ）を見る</span>
+            {showRawTrace ? (
               <ChevronUp className="h-4 w-4" />
             ) : (
               <ChevronDown className="h-4 w-4" />
             )}
           </button>
 
-          {showTrace && (
+          {showRawTrace && (
             <div className="mt-3 space-y-2">
-              {result.trace.sanitizedExternalContent && (
-                <div className="rounded-lg bg-zinc-950 p-3">
-                  <div className="text-[10px] font-mono uppercase text-zinc-500 mb-1">
-                    サニタイズ後の外部データ
-                  </div>
-                  <pre className="text-[11px] text-zinc-300 whitespace-pre-wrap break-words max-h-40 overflow-y-auto">
-                    {result.trace.sanitizedExternalContent}
-                  </pre>
-                </div>
-              )}
-
               {result.trace.messagesSent.map((m, idx) => (
                 <div key={idx} className="rounded-lg bg-zinc-950 p-3">
                   <div className="text-[10px] font-mono uppercase text-zinc-500 mb-1">

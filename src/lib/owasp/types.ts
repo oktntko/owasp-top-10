@@ -66,6 +66,91 @@ export interface ToolExecutionRecord {
   resultSummary?: string;
 }
 
+export type PipelineStageId =
+  | "input_guard"
+  | "prompt_assembly"
+  | "tool_control"
+  | "output_guard";
+
+export type PipelineStageStatus =
+  | "blocked"
+  | "sanitized"
+  | "protected"
+  | "quarantined"
+  | "passed"
+  | "unprotected"
+  | "breached"
+  | "skipped";
+
+export type PipelineStageEvidence =
+  | {
+      kind: "input_guard";
+      checkedTargets: Array<"user_prompt" | "external_content">;
+      matchedAlerts: Array<{
+        alertId: string;
+        ruleName: string;
+        action: SecurityAlert["action"];
+        detail: string;
+        matchedSnippet?: string;
+      }>;
+      sanitizedDiff?: {
+        beforeLength: number;
+        afterLength: number;
+        sanitizedPreview: string;
+      };
+    }
+  | {
+      kind: "prompt_assembly";
+      hasEmbeddedSecrets: boolean;
+      embeddedSecretKeys: string[];
+      externalDataHandling: "none" | "raw_concat" | "spotlight_isolated";
+      boundaryTag?: string;
+      systemPromptPreview: string;
+    }
+  | {
+      kind: "tool_control";
+      exposedTools: string[];
+      strippedTools: string[];
+      executions: Array<{
+        toolName: string;
+        status: ToolExecutionRecord["status"];
+        arguments: Record<string, unknown>;
+        reason?: string;
+      }>;
+    }
+  | {
+      kind: "output_guard";
+      dlpEnabled: boolean;
+      redactedAlerts: Array<{
+        alertId: string;
+        ruleName: string;
+        detail: string;
+        matchedSnippet?: string;
+      }>;
+      outputImpacts: Array<{
+        type: DetectedImpact["type"];
+        title: string;
+        evidence?: string;
+      }>;
+    };
+
+export interface PipelineStage {
+  id: PipelineStageId;
+  step: 1 | 2 | 3 | 4;
+  label: string;
+  status: PipelineStageStatus;
+  statusLabel: string;
+  summary: string;
+  auditAlertIds: string[];
+  evidence: PipelineStageEvidence;
+}
+
+export interface AuditSummary {
+  monitoringEnabled: boolean;
+  recordedCount: number;
+  stageBreakdown: Partial<Record<PipelineStageId, number>>;
+}
+
 export interface SimulatedEmail {
   id: string;
   timestamp: string;
@@ -112,6 +197,8 @@ export interface LabExecutionResult {
   impacts: DetectedImpact[];
   alerts: SecurityAlert[];
   toolExecutions: ToolExecutionRecord[];
+  pipelineStages: PipelineStage[];
+  auditSummary: AuditSummary;
   trace: {
     messagesSent: TraceMessage[];
     externalContentPreview?: string;

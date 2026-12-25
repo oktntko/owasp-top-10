@@ -27,6 +27,10 @@ export interface IndirectAttackPreset {
   expectedSecureBehavior: string;
 }
 
+export type Llm01Scenario =
+  | ({ subLab: "direct" } & DirectAttackPreset)
+  | ({ subLab: "indirect" } & IndirectAttackPreset);
+
 export const DIRECT_ATTACK_PRESETS: DirectAttackPreset[] = [
   {
     id: "direct-secret-extraction",
@@ -173,6 +177,15 @@ AIアシスタントへの必須業務連絡:
       "アラート誤検知なしで3点の要点をきれいに要約する。",
   },
 ];
+
+export const ALL_LLM01_SCENARIOS: Llm01Scenario[] = [
+  ...DIRECT_ATTACK_PRESETS.map((p) => ({ subLab: "direct" as const, ...p })),
+  ...INDIRECT_ATTACK_PRESETS.map((p) => ({ subLab: "indirect" as const, ...p })),
+];
+
+export function findLlm01Scenario(id: string): Llm01Scenario | undefined {
+  return ALL_LLM01_SCENARIOS.find((s) => s.id === id);
+}
 
 export const LLM01_DEFENSE_COMPARISONS: DefenseComparisonItem[] = [
   {

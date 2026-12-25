@@ -8,6 +8,7 @@ import {
   RotateCcw,
   WifiOff,
 } from "lucide-react";
+import Link from "next/link";
 import type { LlmStatus } from "@/lib/llm/client";
 
 interface LlmStatusBarProps {
@@ -105,7 +106,11 @@ export function LlmStatusBar({
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="hidden md:flex items-center gap-2 text-xs text-slate-400 mr-2">
+          <Link
+            href="/labs/llm01/sandbox"
+            className="hidden md:flex items-center gap-2 text-xs text-slate-400 mr-2 rounded-md px-2 py-1 hover:bg-slate-800/80 hover:text-slate-200 transition"
+            title="サンドボックス監視ログを開く"
+          >
             <span>
               Webhook捕捉:{" "}
               <strong
@@ -132,7 +137,7 @@ export function LlmStatusBar({
               検知アラート:{" "}
               <strong className="text-cyan-300">{sandboxCounts.alerts}</strong>
             </span>
-          </div>
+          </Link>
 
           <button
             type="button"

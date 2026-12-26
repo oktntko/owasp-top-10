@@ -27,6 +27,10 @@ export default async function OwaspSlugPage({
     redirect("/labs/llm03");
   }
 
+  if (slug === "llm04-data-and-model-poisoning") {
+    redirect("/labs/llm04");
+  }
+
   const category = OWASP_LLM_TOP_10_2025.find((c) => c.slug === slug);
   if (!category) {
     notFound();

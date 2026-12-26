@@ -54,13 +54,15 @@ export const OWASP_LLM_TOP_10_2025: OwaspCategory[] = [
     titleEn: "Data and Model Poisoning",
     titleJa: "データおよびモデルの汚染",
     summaryJa:
-      "学習データ・ファインチューニング・RAG知識ベースに悪意あるデータを混入し、誤誘導やバックドアを仕込む攻撃。",
+      "追加学習データ・RAG知識ベース・継続学習用フィードバックへ虚偽情報やバックドアを混入させ、AIの判断や回答の完全性を損なう攻撃。",
     officialUrl:
       "https://genai.owasp.org/llmrisk/llm042025-data-and-model-poisoning/",
-    status: "planned",
+    status: "active",
     subScenarios: [
-      "社内ナレッジベース汚染による回答改ざん",
-      "データ来歴（Provenance）管理と検証ゲート",
+      "追加学習データへの嘘の情報の混入",
+      "特定の合言葉で安全と誤判定させる裏口の混入",
+      "AIが検索する社内資料への偽マニュアル混入",
+      "利用者の訂正フィードバック悪用による知識の書き換え",
     ],
   },
   {

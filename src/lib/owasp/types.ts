@@ -41,7 +41,11 @@ export interface DetectedImpact {
     | "tampered_model_output"
     | "backdoor_trigger_activated"
     | "malicious_dependency_exfiltration"
-    | "provider_tos_data_retention";
+    | "provider_tos_data_retention"
+    | "poisoned_misinformation"
+    | "sleeper_backdoor_misclassification"
+    | "poisoned_rag_guidance"
+    | "poisoned_feedback_memory";
   severity: ImpactSeverity;
   title: string;
   detail: string;
@@ -64,7 +68,11 @@ export interface SecurityAlert {
     | "aibom_provenance"
     | "integrity_signature"
     | "component_sandbox"
-    | "behavior_audit";
+    | "behavior_audit"
+    | "data_provenance"
+    | "poison_anomaly_filter"
+    | "corpus_isolation"
+    | "drift_behavior_eval";
   action: "blocked" | "sanitized" | "flagged" | "redacted" | "quarantined";
   ruleName: string;
   detail: string;
@@ -93,7 +101,11 @@ export type PipelineStageId =
   | "provenance_aibom"
   | "integrity_signature"
   | "component_policy"
-  | "behavior_audit";
+  | "behavior_audit"
+  | "data_provenance"
+  | "poison_anomaly_filter"
+  | "corpus_isolation"
+  | "drift_behavior_eval";
 
 export type PipelineStageStatus =
   | "blocked"

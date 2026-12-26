@@ -45,6 +45,10 @@ const STAGE_SHORT_LABEL: Record<PipelineStage["id"], string> = {
   integrity_signature: "②署名検証",
   component_policy: "③隔離制御",
   behavior_audit: "④挙動監査",
+  data_provenance: "①来歴検証",
+  poison_anomaly_filter: "②汚染検知",
+  corpus_isolation: "③データ隔離",
+  drift_behavior_eval: "④整合性監査",
 };
 
 function StageEvidenceDetail({ stage }: { stage: PipelineStage }) {

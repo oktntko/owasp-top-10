@@ -22,6 +22,7 @@ import {
   MacroDefenseIllustration,
   MechanismIllustration,
 } from "./ScenarioDiagram";
+import { IS_STATIC_DEMO } from "@/lib/static-mode";
 import { useWorkbench } from "./WorkbenchContext";
 
 interface Llm01ScenarioViewProps {
@@ -75,6 +76,7 @@ export function Llm01ScenarioView({ scenario }: Llm01ScenarioViewProps) {
   }
 
   async function handleRun() {
+    if (IS_STATIC_DEMO) return;
     setRunning(true);
     setErrorMsg(null);
 
@@ -490,7 +492,12 @@ export function Llm01ScenarioView({ scenario }: Llm01ScenarioViewProps) {
             <button
               type="button"
               onClick={handleRun}
-              disabled={running}
+              disabled={running || IS_STATIC_DEMO}
+              title={
+                IS_STATIC_DEMO
+                  ? "公開版では実行できません。手元で起動すると試せます。"
+                  : undefined
+              }
               className="inline-flex items-center gap-2 rounded-lg bg-zinc-100 px-5 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-white disabled:opacity-50 transition"
             >
               {running ? (
@@ -501,7 +508,7 @@ export function Llm01ScenarioView({ scenario }: Llm01ScenarioViewProps) {
               ) : (
                 <>
                   <Play className="h-4 w-4" />
-                  動かして確かめる
+                  {IS_STATIC_DEMO ? "ローカル環境でのみ実行できます" : "動かして確かめる"}
                 </>
               )}
             </button>

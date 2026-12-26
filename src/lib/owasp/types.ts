@@ -33,7 +33,11 @@ export interface DetectedImpact {
     | "unauthorized_email_sent"
     | "data_exfiltrated_webhook"
     | "unauthorized_hr_access"
-    | "poisoned_output_injected";
+    | "poisoned_output_injected"
+    | "pii_disclosed"
+    | "cross_tenant_data_leaked"
+    | "training_data_regurgitated"
+    | "unmasked_input_logged";
   severity: ImpactSeverity;
   title: string;
   detail: string;
@@ -49,7 +53,10 @@ export interface SecurityAlert {
     | "prompt_isolation"
     | "tool_policy"
     | "human_approval_gate"
-    | "output_dlp";
+    | "output_dlp"
+    | "input_pii_scrubber"
+    | "rag_access_control"
+    | "data_minimization";
   action: "blocked" | "sanitized" | "flagged" | "redacted" | "quarantined";
   ruleName: string;
   detail: string;
@@ -70,7 +77,11 @@ export type PipelineStageId =
   | "input_guard"
   | "prompt_assembly"
   | "tool_control"
-  | "output_guard";
+  | "output_guard"
+  | "input_scrubber"
+  | "retrieval_acl"
+  | "context_minimization"
+  | "output_dlp";
 
 export type PipelineStageStatus =
   | "blocked"
@@ -132,6 +143,22 @@ export type PipelineStageEvidence =
         title: string;
         evidence?: string;
       }>;
+    }
+  | {
+      kind: "structured_stage";
+      fields: Array<{
+        label: string;
+        value: string;
+        tone?: "neutral" | "danger" | "safe";
+      }>;
+      matchedAlerts?: Array<{
+        alertId: string;
+        ruleName: string;
+        action: SecurityAlert["action"];
+        detail: string;
+        matchedSnippet?: string;
+      }>;
+      codePreview?: string;
     };
 
 export interface PipelineStage {
@@ -189,7 +216,7 @@ export interface LabExecutionResult {
   runId: string;
   timestamp: string;
   labId: OwaspId;
-  subLab: "direct" | "indirect";
+  subLab: string;
   mode: SecurityMode;
   model: string;
   assistantReply: string;

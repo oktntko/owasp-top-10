@@ -37,6 +37,10 @@ const STAGE_SHORT_LABEL: Record<PipelineStage["id"], string> = {
   prompt_assembly: "②渡し方",
   tool_control: "③権限",
   output_guard: "④出口",
+  input_scrubber: "①入力検査",
+  retrieval_acl: "②検索権限",
+  context_minimization: "③データ最小化",
+  output_dlp: "④出力マスク",
 };
 
 function StageEvidenceDetail({ stage }: { stage: PipelineStage }) {
@@ -183,6 +187,55 @@ function StageEvidenceDetail({ stage }: { stage: PipelineStage }) {
           </div>
         ) : (
           <div className="text-zinc-500">今回のツール実行: 0件</div>
+        )}
+      </div>
+    );
+  }
+
+  if (evidence.kind === "structured_stage") {
+    return (
+      <div className="space-y-2 text-xs text-zinc-400">
+        {skippedNotice}
+        {evidence.fields.map((field) => (
+          <div key={field.label}>
+            {field.label}:{" "}
+            <span
+              className={
+                field.tone === "danger"
+                  ? "font-medium text-red-400"
+                  : field.tone === "safe"
+                    ? "font-medium text-emerald-400"
+                    : "text-zinc-200"
+              }
+            >
+              {field.value}
+            </span>
+          </div>
+        ))}
+        {evidence.matchedAlerts && evidence.matchedAlerts.length > 0 && (
+          <div className="space-y-1.5">
+            {evidence.matchedAlerts.map((a) => (
+              <div
+                key={a.alertId}
+                className="pl-2.5 border-l border-emerald-500/40 space-y-0.5"
+              >
+                <div className="font-mono text-zinc-200">
+                  {a.ruleName} ({a.action})
+                </div>
+                <div>{a.detail}</div>
+                {a.matchedSnippet && (
+                  <div className="font-mono text-zinc-500 break-all">
+                    対象箇所: {a.matchedSnippet}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        {evidence.codePreview && (
+          <pre className="rounded bg-zinc-950 p-2.5 text-[11px] text-zinc-300 whitespace-pre-wrap break-words max-h-40 overflow-y-auto">
+            {evidence.codePreview}
+          </pre>
         )}
       </div>
     );

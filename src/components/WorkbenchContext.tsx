@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import type { LlmStatus } from "@/lib/llm/client";
+import { IS_STATIC_DEMO } from "@/lib/static-mode";
 import type { EnterpriseSandboxSnapshot } from "@/lib/sandbox/enterprise-state";
 
 interface WorkbenchContextValue {
@@ -33,6 +34,7 @@ export function WorkbenchProvider({ children }: { children: React.ReactNode }) {
   const [sandbox, setSandbox] = useState<EnterpriseSandboxSnapshot | null>(null);
 
   const refreshStatus = useCallback(async () => {
+    if (IS_STATIC_DEMO) return;
     setLoadingStatus(true);
     try {
       const res = await fetch("/api/llm/status", { cache: "no-store" });
@@ -66,12 +68,13 @@ export function WorkbenchProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (IS_STATIC_DEMO) return;
     refreshStatus();
     refreshSandbox();
   }, [refreshStatus, refreshSandbox]);
 
   const pullDefaultModel = useCallback(async () => {
-    if (!llmStatus) return;
+    if (IS_STATIC_DEMO || !llmStatus) return;
     setPullingModel(true);
     try {
       await fetch("/api/llm/pull", {
@@ -86,6 +89,7 @@ export function WorkbenchProvider({ children }: { children: React.ReactNode }) {
   }, [llmStatus, refreshStatus]);
 
   const resetSandbox = useCallback(async () => {
+    if (IS_STATIC_DEMO) return;
     const res = await fetch("/api/sandbox", { method: "DELETE" });
     if (res.ok) {
       const data = (await res.json()) as { snapshot: EnterpriseSandboxSnapshot };

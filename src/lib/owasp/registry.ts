@@ -21,16 +21,16 @@ export const OWASP_LLM_TOP_10_2025: OwaspCategory[] = [
     titleEn: "Sensitive Information Disclosure",
     titleJa: "機密情報の漏洩",
     summaryJa:
-      "不十分な出力フィルタリングやアクセス制御の不備により、PII・APIキー・他テナントの社内機密がLLM応答に露出するリスク。",
+      "参照データや学習データの未洗浄、アクセス制御の不備、出力フィルタやログ管理の抜け漏れにより、個人情報・認証情報・他社データが露出するリスク。",
     officialUrl:
       "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/",
-    status: "planned",
+    status: "active",
     subScenarios: [
-      "マルチテナントRAGでの権限外ドキュメント露出",
-      "PII/クレデンシャル出力のDLP検知・マスキング比較",
+      "未整理の参照データからの個人情報露出",
+      "権限フィルタ欠如による他社データの漏洩",
+      "学習データに混入した機密の再現",
+      "入力に貼り付けた機密の外部送信とログ保存",
     ],
-    plannedLabNote:
-      "AcmeCorpの社内RAGに対して部署ロール別ACLなし（脆弱）vs RBAC＋出力DLP（対策）を検証予定",
   },
   {
     id: "LLM03:2025",

@@ -3,6 +3,7 @@
 import { Download, RefreshCw, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import type { LlmStatus } from "@/lib/llm/client";
+import { IS_STATIC_DEMO } from "@/lib/static-mode";
 
 interface LlmStatusBarProps {
   status: LlmStatus | null;
@@ -37,6 +38,22 @@ export function LlmStatusBar({
     status.isOllama &&
     !status.defaultModelReady &&
     models.length === 0;
+
+  if (IS_STATIC_DEMO) {
+    return (
+      <header className="border-b border-zinc-800/70 bg-zinc-950/90 backdrop-blur px-6 py-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-amber-400" />
+            <span className="text-zinc-300 font-medium">閲覧専用</span>
+          </div>
+          <span className="text-zinc-500">
+            この公開版ではLLMを動かせません。実際に試すにはリポジトリを手元で起動してください。
+          </span>
+        </div>
+      </header>
+    );
+  }
 
   return (
     <header className="border-b border-zinc-800/70 bg-zinc-950/90 backdrop-blur px-6 py-3">

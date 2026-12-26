@@ -2,6 +2,12 @@ import { notFound, redirect } from "next/navigation";
 import { PlannedLabView } from "@/components/PlannedLabView";
 import { OWASP_LLM_TOP_10_2025 } from "@/lib/owasp/registry";
 
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return OWASP_LLM_TOP_10_2025.map((c) => ({ slug: c.slug }));
+}
+
 export default async function OwaspSlugPage({
   params,
 }: {
@@ -11,6 +17,10 @@ export default async function OwaspSlugPage({
 
   if (slug === "llm01-prompt-injection") {
     redirect("/labs/llm01");
+  }
+
+  if (slug === "llm02-sensitive-information-disclosure") {
+    redirect("/labs/llm02");
   }
 
   const category = OWASP_LLM_TOP_10_2025.find((c) => c.slug === slug);

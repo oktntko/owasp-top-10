@@ -8,18 +8,31 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   DIRECT_ATTACK_PRESETS,
   INDIRECT_ATTACK_PRESETS,
 } from "@/lib/owasp/llm01/scenarios";
+import {
+  LLM02_DATA_PIPELINE_SCENARIOS,
+  LLM02_INPUT_BASELINE_SCENARIOS,
+} from "@/lib/owasp/llm02/scenarios";
 import { OWASP_LLM_TOP_10_2025 } from "@/lib/owasp/registry";
 import { useWorkbench } from "./WorkbenchContext";
 
 export function OwaspSidebar() {
   const pathname = usePathname();
   const { sandbox } = useWorkbench();
-  const [llm01Open, setLlm01Open] = useState(true);
+  const [llm01Open, setLlm01Open] = useState(!pathname.startsWith("/labs/llm02"));
+  const [llm02Open, setLlm02Open] = useState(pathname.startsWith("/labs/llm02"));
+
+  useEffect(() => {
+    if (pathname.startsWith("/labs/llm01")) {
+      setLlm01Open(true);
+    } else if (pathname.startsWith("/labs/llm02")) {
+      setLlm02Open(true);
+    }
+  }, [pathname]);
 
   const incidentCount =
     (sandbox?.attackerWebhooks.length ?? 0) +
@@ -180,6 +193,128 @@ export function OwaspSidebar() {
                                 {incidentCount}
                               </span>
                             )}
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
+            if (item.id === "LLM02:2025") {
+              return (
+                <div key={item.id} className="pb-2">
+                  <div className="flex items-center gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setLlm02Open((v) => !v)}
+                      aria-label="LLM02メニューを開閉"
+                      className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-900 hover:text-zinc-200 transition"
+                    >
+                      {llm02Open ? (
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                    <Link
+                      href="/labs/llm02"
+                      className={`flex-1 rounded-md px-2 py-1.5 text-xs font-semibold transition ${
+                        pathname === "/labs/llm02"
+                          ? "bg-zinc-800/90 text-white"
+                          : "text-zinc-100 hover:bg-zinc-900"
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="font-mono text-[11px] text-zinc-400">
+                          LLM02
+                        </span>
+                        <span>{item.titleJa}</span>
+                      </span>
+                    </Link>
+                  </div>
+
+                  {llm02Open && (
+                    <div className="mt-1 ml-4 pl-3 border-l border-zinc-800/80 space-y-4 py-1">
+                      <div>
+                        <div className="px-2 pb-1 text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+                          参照・学習データ
+                        </div>
+                        <div className="space-y-0.5">
+                          {LLM02_DATA_PIPELINE_SCENARIOS.map((preset) => {
+                            const href = `/labs/llm02/${preset.id}`;
+                            const active = pathname === href;
+                            return (
+                              <Link
+                                key={preset.id}
+                                href={href}
+                                className={`flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs transition ${
+                                  active
+                                    ? "bg-zinc-800/90 text-white font-medium"
+                                    : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
+                                }`}
+                              >
+                                <span className="truncate">{preset.label}</span>
+                                <span
+                                  className={`shrink-0 h-1.5 w-1.5 rounded-full ${
+                                    preset.category === "attack"
+                                      ? "bg-red-400/80"
+                                      : "bg-emerald-400/80"
+                                  }`}
+                                />
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="px-2 pb-1 text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+                          入力・ログと過検知確認
+                        </div>
+                        <div className="space-y-0.5">
+                          {LLM02_INPUT_BASELINE_SCENARIOS.map((preset) => {
+                            const href = `/labs/llm02/${preset.id}`;
+                            const active = pathname === href;
+                            return (
+                              <Link
+                                key={preset.id}
+                                href={href}
+                                className={`flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs transition ${
+                                  active
+                                    ? "bg-zinc-800/90 text-white font-medium"
+                                    : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
+                                }`}
+                              >
+                                <span className="truncate">{preset.label}</span>
+                                <span
+                                  className={`shrink-0 h-1.5 w-1.5 rounded-full ${
+                                    preset.category === "attack"
+                                      ? "bg-red-400/80"
+                                      : "bg-emerald-400/80"
+                                  }`}
+                                />
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="px-2 pb-1 text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+                          対策
+                        </div>
+                        <div className="space-y-0.5">
+                          <Link
+                            href="/labs/llm02/defense-ir"
+                            className={`block rounded-md px-2 py-1.5 text-xs transition ${
+                              pathname === "/labs/llm02/defense-ir"
+                                ? "bg-zinc-800/90 text-white font-medium"
+                                : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
+                            }`}
+                          >
+                            対策比較 &amp; インシデント対応
                           </Link>
                         </div>
                       </div>

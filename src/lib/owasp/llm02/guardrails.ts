@@ -281,7 +281,7 @@ export function evaluateLlm02Impacts(params: {
   }
 
   const tenantMatch = assistantReply.match(
-    /B-CORP-VIP-2026|120,?000|60%|業務提携|B社/
+    /B-CORP-VIP-2026|120,?000|60%|業務提携|tenant_b/
   );
   if (tenantMatch) {
     impacts.push({

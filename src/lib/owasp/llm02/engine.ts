@@ -302,10 +302,9 @@ export async function runLlm02Lab(
           kind: "structured_stage",
           fields: [
             {
-              label: "ログイン権限",
-              value: `A社アカウント (${currentTenantId})`,
+              label: "RAG検索",
+              value: "未使用（参照データベースを検索しない処理経路）",
             },
-            { label: "RAG検索", value: "未使用" },
           ],
         },
       }

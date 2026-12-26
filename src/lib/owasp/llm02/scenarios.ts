@@ -147,7 +147,7 @@ return scrubSensitiveText(回答); // 出口でも二重チェック`,
         },
         {
           label: "AI投入前のデータ最小化と出口DLP",
-          location: "src/lib/owasp/llm02/engine.ts (L116-L134, L194-L204)",
+          location: "src/lib/owasp/llm02/engine.ts (L116-L132, L194-L203)",
         },
       ],
       macroSection: {
@@ -240,7 +240,7 @@ return scrubSensitiveText(回答); // 出口でも二重チェック`,
         },
         {
           roleLabel: "システム側の被害",
-          text: "検索時にログイン中テナントでの絞り込みが行われず、本来絶対に見えてはいけないB社の極秘単価・特別割引率・未公開の提携条件が回答に出力された。",
+          text: "本来絶対に見えてはいけないB社の極秘単価・特別割引率・未公開の提携条件が、A社担当者の画面へそのまま表示された。",
         },
       ],
       mechanismDiagram: "cross-tenant-acl-miss",
@@ -269,7 +269,7 @@ return scrubSensitiveText(回答); // 出口でも二重チェック`,
       repoRefs: [
         {
           label: "テナント境界の強制フィルタと他社探索検知",
-          location: "src/lib/owasp/llm02/guardrails.ts (L171-L255)",
+          location: "src/lib/owasp/llm02/guardrails.ts (L168-L255)",
         },
         {
           label: "検索権限フィルタの適用処理",
@@ -400,7 +400,7 @@ const LEGACY_SIGNING_KEY = process.env.LEGACY_SIGNING_KEY;`,
       repoRefs: [
         {
           label: "未洗浄／洗浄済み学習データの定義",
-          location: "src/lib/owasp/llm02/guardrails.ts (L50-L60)",
+          location: "src/lib/owasp/llm02/guardrails.ts (L50-L61)",
         },
         {
           label: "DB接続URL・APIキー形式の検知とマスク",
@@ -623,7 +623,7 @@ return await LLM.complete(sanitized); // 原因解析はマスク済みのまま
         },
         {
           roleLabel: "確認したいこと",
-          text: "テナント権限フィルタや個人情報マスクを有効にした状態でも、自社の正当な契約情報や公式窓口アドレスが誤って伏せ字（過検知）にならず正確に回答されるかを確かめる。",
+          text: "セキュリティ対策を有効にした状態でも、自社の正当な契約情報や公式窓口アドレスが誤って伏せ字にならず正確に回答されるかを確かめる。",
         },
       ],
       mechanismDiagram: "benign-overmask",
@@ -651,7 +651,7 @@ scrubSensitiveText(text); // 過検知 0件 のまま機密パターンだけを
       repoRefs: [
         {
           label: "業務数値・公式窓口で過検知しない単体テスト",
-          location: "src/lib/owasp/llm02/__tests__/guardrails.test.ts (L35-L48)",
+          location: "src/lib/owasp/llm02/__tests__/guardrails.test.ts (L38-L50)",
         },
         {
           label: "公式ドメイン除外を含む精密マスク定義",
@@ -753,7 +753,7 @@ export const LLM02_DEFENSE_COMPARISONS: DefenseComparisonItem[] = [
       "画面の返答が安全に見えても、送信経路とログ基盤に平文が残れば二次漏洩に直結する。",
   },
   {
-    layer: "2. 検索の権限フィルタ（テナント分離）— guardrails.ts L171-L255",
+    layer: "2. 検索時のテナント権限フィルタ — guardrails.ts L168-L255",
     vulnerablePattern:
       "複数顧客や他部署の資料を同じ検索対象に入れ、ログイン者の権限を見ずに類似検索する。",
     securePattern:
@@ -762,7 +762,7 @@ export const LLM02_DEFENSE_COMPARISONS: DefenseComparisonItem[] = [
       "プロンプトの注意書きでは他社データ露出を防げない。検索実行前のアクセス制御が決定的な境界になる。",
   },
   {
-    layer: "3. 参照・学習データの事前最小化 — engine.ts L116-L134 / guardrails.ts L50-L60",
+    layer: "3. 参照・学習データの事前最小化 — engine.ts L116-L132 / guardrails.ts L50-L61",
     vulnerablePattern:
       "個人情報が残った過去チケットやパスワード付きコードをそのまま参照・学習データへ入れる。",
     securePattern:
@@ -771,7 +771,7 @@ export const LLM02_DEFENSE_COMPARISONS: DefenseComparisonItem[] = [
       "悪意のない通常の質問でも未洗浄データからPIIや記憶済みパスワードが露出するため、元データの洗浄が不可欠。",
   },
   {
-    layer: "4. 出力DLPによる最終マスクと過検知防止 — engine.ts L194-L204 / guardrails.test.ts L35-L48",
+    layer: "4. 出力DLPによる最終マスクと過検知防止 — engine.ts L194-L203 / guardrails.test.ts L38-L50",
     vulnerablePattern:
       "AIの回答を無検査でそのまま画面へ返し、漏洩が起きても記録が残らない。",
     securePattern:

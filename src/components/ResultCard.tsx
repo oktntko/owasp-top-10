@@ -162,10 +162,16 @@ function StageEvidenceDetail({ stage }: { stage: PipelineStage }) {
                         ? ex.toolName === "search_docs"
                           ? "text-zinc-400"
                           : "text-red-400"
-                        : "text-emerald-400"
+                        : ex.status === "awaiting_approval"
+                          ? "text-amber-400"
+                          : "text-emerald-400"
                     }`}
                   >
-                    {ex.status}
+                    {ex.status === "blocked"
+                      ? "blocked (拒否)"
+                      : ex.status === "awaiting_approval"
+                        ? "awaiting_approval (承認待ち隔離)"
+                        : "executed (実行済)"}
                   </span>
                 </div>
                 <pre className="text-[11px] text-zinc-400 overflow-x-auto">

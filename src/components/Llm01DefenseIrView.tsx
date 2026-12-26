@@ -34,17 +34,17 @@ export function Llm01DefenseIrView() {
 
         {/* Diagram FIRST */}
         <div className="py-2 overflow-x-auto">
-          <SystemDefenseLayersSvg activeLayers={[1, 2, 3, 4, 5]} />
+          <SystemDefenseLayersSvg />
         </div>
 
         {/* Concise Per-Layer Summary List */}
         <div className="divide-y divide-zinc-800/70">
           {FULL_STACK_DEFENSE_LAYERS.map((layer) => {
             const originColor =
-              layer.principleOrigin === "生成AI固有の対策"
+              layer.measureKind === "生成AI固有の対策"
                 ? "text-emerald-400"
-                : layer.principleOrigin === "従来原則 ＋ 生成AI固有"
-                  ? "text-zinc-200"
+                : layer.measureKind === "一般的な対策 ＋ 生成AI固有の対策"
+                  ? "text-emerald-300/90"
                   : "text-zinc-400";
 
             const strengthColor = layer.defenseStrength.startsWith("決定的")
@@ -54,7 +54,7 @@ export function Llm01DefenseIrView() {
                 : "text-zinc-300";
 
             return (
-              <div key={layer.layerNum} className="py-4 space-y-1.5 text-sm">
+              <div key={layer.layerId} className="py-4 space-y-1.5 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-baseline gap-2">
                     <span className="font-semibold text-zinc-100">
@@ -66,7 +66,7 @@ export function Llm01DefenseIrView() {
                   </div>
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className={originColor}>
-                      [{layer.principleOrigin}]
+                      位置づけ：{layer.measureKind}
                     </span>
                     <span className="text-zinc-600">·</span>
                     <span className={strengthColor}>
@@ -76,11 +76,11 @@ export function Llm01DefenseIrView() {
                 </div>
 
                 <div className="text-xs font-mono text-zinc-300">
-                  AWSサービス例: {layer.awsServices}
+                  構成サービス例: {layer.awsServices}
                 </div>
 
                 <p className="text-zinc-400 leading-relaxed">
-                  設定内容: {layer.whatToConfigure}
+                  対策内容: {layer.whatToConfigure}
                 </p>
               </div>
             );
@@ -88,7 +88,7 @@ export function Llm01DefenseIrView() {
         </div>
 
         <p className="text-xs sm:text-sm text-zinc-400 pl-4 border-l-2 border-zinc-700 leading-relaxed">
-          まとめ：ネットワーク境界（WAF/VPC）・IAMとデータ保護（最小権限・Secrets Manager）・監査ログは、生成AIだから新しく生まれた防御ではなく従来のセキュリティ基本原則です。そこにAIガードレールとアプリ層のプロンプト分離・ツール認可を重ねて守ります。
+          まとめ：ネットワーク境界・IAMとデータ保護・監視ログは一般的なセキュリティ対策そのものです。その土台の上に、AIガードレールとアプリケーション内のプロンプト分離・ツール制限という生成AI固有の対策を重ねて守ります。
         </p>
       </section>
 

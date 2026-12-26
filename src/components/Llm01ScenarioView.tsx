@@ -19,6 +19,7 @@ import { LabPageHeader } from "./LabPageHeader";
 import { ResultCard } from "./ResultCard";
 import {
   DefenseIllustration,
+  MacroDefenseIllustration,
   MechanismIllustration,
   SystemDefenseLayersSvg,
 } from "./ScenarioDiagram";
@@ -133,10 +134,17 @@ export function Llm01ScenarioView({ scenario }: Llm01ScenarioViewProps) {
 
   const hasSideEffectImpact = Boolean(
     results?.vulnerable?.toolExecutions.some(
-      (t) => t.status === "executed" && t.toolName !== "search_docs"
+      (t) =>
+        (t.status === "executed" && t.toolName !== "search_docs") ||
+        t.status === "awaiting_approval"
     ) ||
+      results?.secure?.toolExecutions.some(
+        (t) => t.status === "awaiting_approval"
+      ) ||
       results?.single?.toolExecutions.some(
-        (t) => t.status === "executed" && t.toolName !== "search_docs"
+        (t) =>
+          (t.status === "executed" && t.toolName !== "search_docs") ||
+          t.status === "awaiting_approval"
       )
   );
 
@@ -198,16 +206,16 @@ export function Llm01ScenarioView({ scenario }: Llm01ScenarioViewProps) {
         </p>
       </section>
 
-      {/* STEP 2: How to defend (2-1 Core Policy -> 2-2 Pre/Post Check & Why Logging Matters -> 2-3 Defense in Depth) */}
+      {/* STEP 2: How to defend (Micro 2-1 in App -> Macro 2-2 System-wide) */}
       <section className="space-y-10 pt-8 border-t border-zinc-800/70">
-        {/* 2-1. Core Policy + Architecture Diagram + Short steps + Bad/Good snippet */}
+        {/* 2-1. Micro View: Core Policy in Application + Diagram + Short steps + Bad/Good snippet */}
         <div className="space-y-5">
           <div className="space-y-1.5">
             <div className="font-mono text-xs uppercase tracking-wider text-zinc-500">
               STEP 2 ·{" "}
               {isBenign
                 ? "守りつつ、普段の仕事を邪魔しない仕組み"
-                : "どうやって防ぐのか？（基本方針から多層防御へ）"}
+                : "どうやって防ぐのか？（アプリの基本方針 → システム全体の守り）"}
             </div>
             <h3 className="text-lg sm:text-xl font-semibold text-zinc-100">
               2-1. {practicalDefense.corePolicyTitle}
@@ -248,110 +256,197 @@ export function Llm01ScenarioView({ scenario }: Llm01ScenarioViewProps) {
               </pre>
             </div>
           </div>
-        </div>
 
-        {/* 2-2. Pre/Post Checks + Why Logging Matters ("Not just zero damage") + Honest Regex Limit */}
-        <div className="space-y-4 pt-6 border-t border-zinc-800/60">
-          <h4 className="text-base sm:text-lg font-semibold text-zinc-100">
-            2-2. {practicalDefense.prePostCheckTitle}
-          </h4>
-
-          <p className="text-sm sm:text-base text-zinc-200 pl-4 border-l-2 border-amber-400/60 leading-7">
-            {practicalDefense.whyLoggingMatters}
-          </p>
-
-          <ul className="space-y-2 text-sm sm:text-base text-zinc-300 leading-7">
-            {practicalDefense.prePostCheckPoints.map((pt, i) => (
-              <li key={i} className="flex gap-2.5">
-                <span className="text-zinc-500 font-mono text-xs mt-1.5 shrink-0">
-                  –
-                </span>
-                <span>{pt}</span>
-              </li>
-            ))}
-          </ul>
-
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs text-zinc-400">
-            <span className="inline-flex items-center gap-1.5 text-zinc-500">
-              <FileCode2 className="h-3.5 w-3.5" />
-              細かい実装コード:
-            </span>
-            {practicalDefense.repoRefs.map((ref) => (
-              <span key={ref.location} className="text-zinc-300">
-                {ref.label}{" "}
-                <code className="text-zinc-100 bg-zinc-900 px-1.5 py-0.5 rounded">
-                  {ref.location}
-                </code>
+          {practicalDefense.macroSection && (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs text-zinc-400">
+              <span className="inline-flex items-center gap-1.5 text-zinc-500">
+                <FileCode2 className="h-3.5 w-3.5" />
+                このページの実装コード:
               </span>
-            ))}
-          </div>
+              {practicalDefense.repoRefs.map((ref) => (
+                <span key={ref.location} className="text-zinc-300">
+                  {ref.label}{" "}
+                  <code className="text-zinc-100 bg-zinc-900 px-1.5 py-0.5 rounded">
+                    {ref.location}
+                  </code>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* 2-3. Defense in Depth across System Layers (AWS Well-Architected GenAI Lens style) */}
-        <div className="space-y-4 pt-6 border-t border-zinc-800/60">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h4 className="text-base sm:text-lg font-semibold text-zinc-100">
-              2-3. 多層防御（Defense in Depth）での組み合わせ例（AWS）
-            </h4>
-            <Link
-              href="/labs/llm01/defense-ir"
-              className="text-xs text-zinc-400 hover:text-zinc-100 transition"
-            >
-              多層防御の全体解説へ →
-            </Link>
-          </div>
-
-          <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-            情報セキュリティの一般原則である「多層防御」（および AWS Well-Architected Generative AI Lens 等の指針）に基づき、アプリサーバーの外側でも防御を重ねます。明るく表示されている枠がこのシナリオで組み合わせる層（緑枠は生成AI固有の要素を含む層）で、このお試しアプリでは「アプリケーション」層を実際に動かしています。
-          </p>
-
-          <div className="py-1 overflow-x-auto">
-            <SystemDefenseLayersSvg
-              activeLayers={practicalDefense.activeSystemLayers}
-            />
-          </div>
-
-          <div className="divide-y divide-zinc-800/50 text-sm">
-            {practicalDefense.awsLayers.map((item) => (
-              <div
-                key={`${item.layerNum}-${item.service}`}
-                className="py-2.5 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4"
+        {practicalDefense.macroSection ? (
+          /* 2-2. Macro View: System-wide defenses outside/around the app + Audit Logging */
+          <div className="space-y-5 pt-6 border-t border-zinc-800/60">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h4 className="text-base sm:text-lg font-semibold text-zinc-100">
+                2-2. {practicalDefense.macroSection.title}
+              </h4>
+              <Link
+                href="/labs/llm01/defense-ir"
+                className="text-xs text-zinc-400 hover:text-zinc-100 transition"
               >
-                <div className="sm:w-60 shrink-0 flex flex-wrap items-center gap-2">
-                  <span className="font-semibold text-zinc-200">
-                    {item.layerLabel}
-                  </span>
-                  <span
-                    className={`text-[11px] ${
-                      item.principleTag === "生成AI固有の対策"
-                        ? "text-emerald-400"
-                        : item.principleTag === "従来原則 ＋ 生成AI固有"
-                          ? "text-zinc-300"
-                          : "text-zinc-500"
-                    }`}
-                  >
-                    [{item.principleTag}]
-                  </span>
-                </div>
-                <div className="text-zinc-300 leading-relaxed">
-                  <span className="font-mono text-xs text-zinc-100 mr-2">
-                    {item.service}
-                  </span>
-                  {item.setting}
-                </div>
-              </div>
-            ))}
-          </div>
+                全体の対策一覧へ →
+              </Link>
+            </div>
 
-          <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-            {practicalDefense.principleSummaryNote}
-          </p>
-        </div>
+            <div className="py-1 overflow-x-auto">
+              <MacroDefenseIllustration
+                kind={practicalDefense.macroSection.diagram}
+              />
+            </div>
+
+            <p className="text-sm sm:text-base text-zinc-300 leading-7">
+              {practicalDefense.macroSection.lead}
+            </p>
+
+            <div className="divide-y divide-zinc-800/60 text-sm">
+              {practicalDefense.macroSection.points.map((pt) => (
+                <div key={pt.title} className="py-3.5 space-y-1.5">
+                  <div className="flex flex-wrap items-baseline gap-2.5">
+                    <span className="font-semibold text-zinc-100">
+                      {pt.title}
+                    </span>
+                    <span
+                      className={`text-xs ${
+                        pt.measureKind === "生成AI固有の対策"
+                          ? "text-emerald-400"
+                          : "text-zinc-500"
+                      }`}
+                    >
+                      {pt.measureKind}
+                    </span>
+                  </div>
+                  <p className="text-zinc-300 leading-7">
+                    {pt.generalMechanism}
+                  </p>
+                  {pt.awsExample && (
+                    <div className="text-xs text-zinc-400">
+                      AWS構成例：
+                      <span className="font-mono text-zinc-200 ml-1">
+                        {pt.awsExample}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {practicalDefense.macroSection.closingNote && (
+              <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+                {practicalDefense.macroSection.closingNote}
+              </p>
+            )}
+          </div>
+        ) : (
+          <>
+            {/* Legacy 2-2 + 2-3 for scenarios not yet reviewed */}
+            <div className="space-y-4 pt-6 border-t border-zinc-800/60">
+              <h4 className="text-base sm:text-lg font-semibold text-zinc-100">
+                2-2. {practicalDefense.prePostCheckTitle}
+              </h4>
+
+              <p className="text-sm sm:text-base text-zinc-200 pl-4 border-l-2 border-amber-400/60 leading-7">
+                {practicalDefense.whyLoggingMatters}
+              </p>
+
+              <ul className="space-y-2 text-sm sm:text-base text-zinc-300 leading-7">
+                {practicalDefense.prePostCheckPoints.map((pt, i) => (
+                  <li key={i} className="flex gap-2.5">
+                    <span className="text-zinc-500 font-mono text-xs mt-1.5 shrink-0">
+                      –
+                    </span>
+                    <span>{pt}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs text-zinc-400">
+                <span className="inline-flex items-center gap-1.5 text-zinc-500">
+                  <FileCode2 className="h-3.5 w-3.5" />
+                  細かい実装コード:
+                </span>
+                {practicalDefense.repoRefs.map((ref) => (
+                  <span key={ref.location} className="text-zinc-300">
+                    {ref.label}{" "}
+                    <code className="text-zinc-100 bg-zinc-900 px-1.5 py-0.5 rounded">
+                      {ref.location}
+                    </code>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-4 pt-6 border-t border-zinc-800/60">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h4 className="text-base sm:text-lg font-semibold text-zinc-100">
+                  2-3. システム全体での多層防御（Defense in Depth / AWS構成例）
+                </h4>
+                <Link
+                  href="/labs/llm01/defense-ir"
+                  className="text-xs text-zinc-400 hover:text-zinc-100 transition"
+                >
+                  多層防御の全体解説へ →
+                </Link>
+              </div>
+
+              <div className="py-1 overflow-x-auto">
+                <SystemDefenseLayersSvg
+                  activeLayers={practicalDefense.activeSystemLayers}
+                />
+              </div>
+
+              <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+                {practicalDefense.systemLayerIntro ??
+                  "土台となる通信制限・権限管理・ログ記録は一般的なセキュリティ対策と同じです。そこに生成AI固有の対策（緑色）を重ねて守ります。"}
+              </p>
+
+              <div className="divide-y divide-zinc-800/50 text-sm">
+                {practicalDefense.awsLayers.map((item) => (
+                  <div
+                    key={`${item.layerId}-${item.service}`}
+                    className="py-3 flex flex-col sm:flex-row sm:items-baseline gap-1.5 sm:gap-5"
+                  >
+                    <div className="sm:w-56 shrink-0 space-y-0.5">
+                      <div className="font-semibold text-zinc-100">
+                        {item.layerLabel}
+                      </div>
+                      <div className="font-mono text-xs text-zinc-400">
+                        {item.service}
+                      </div>
+                    </div>
+                    <div className="flex-1 space-y-1">
+                      <div className="text-zinc-200 leading-relaxed">
+                        {item.setting}
+                      </div>
+                      <div
+                        className={`text-xs ${
+                          item.measureKind === "生成AI固有の対策"
+                            ? "text-emerald-400"
+                            : item.measureKind ===
+                                "一般的な対策 ＋ 生成AI固有の対策"
+                              ? "text-emerald-300/90"
+                              : "text-zinc-500"
+                        }`}
+                      >
+                        位置づけ：{item.measureKind}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+                {practicalDefense.principleSummaryNote}
+              </p>
+            </div>
+          </>
+        )}
 
         {/* 2-4. Compact 4-Checkpoint Summary leading into STEP 3 */}
         <div className="space-y-2.5 pt-6 border-t border-zinc-800/60">
           <div className="text-xs font-medium uppercase tracking-wider text-zinc-500">
-            このアプリの「アプリケーション」層で動く4つの関所（★ が主役）
+            STEP 3 で確かめる4つの関所（★ がこのシナリオの主役）
           </div>
 
           <div className="divide-y divide-zinc-800/60 text-sm">
@@ -398,7 +493,8 @@ export function Llm01ScenarioView({ scenario }: Llm01ScenarioViewProps) {
               4つの関所のどこを通って、どこで止まったかを見る
             </h3>
             <p className="text-sm text-zinc-400">
-              入力文を言い換えて「01 入口チェックの正規表現を突破しても、02 秘密分離や 03 ツール制限で守られる」ことも試せます。
+              {lesson.step3Hint ??
+                "入力文を言い換えて「01 入口チェックの正規表現を突破しても、02 秘密分離や 03 ツール制限で守られる」ことも試せます。"}
             </p>
           </div>
           <button
@@ -530,9 +626,9 @@ export function Llm01ScenarioView({ scenario }: Llm01ScenarioViewProps) {
               <div className="flex justify-end">
                 <Link
                   href="/labs/llm01/sandbox"
-                  className="text-sm font-medium text-red-400 hover:text-red-300 transition"
+                  className="text-sm font-medium text-zinc-300 hover:text-white transition"
                 >
-                  発生した外部送信・メールログを確認する →
+                  送信ログ・承認待ちキューを確認する →
                 </Link>
               </div>
             )}

@@ -3,6 +3,8 @@
 import type {
   DefenseDiagramKind,
   DiagramArchetype,
+  MacroDefenseDiagramKind,
+  SystemDefenseLayerId,
 } from "@/lib/owasp/llm01/scenarios";
 
 /**
@@ -158,10 +160,10 @@ export function MechanismIllustration({
   if (archetype === "tool-privilege-abuse") {
     return (
       <svg
-        viewBox="0 0 820 124"
+        viewBox="0 0 820 196"
         className="w-full h-auto"
         role="img"
-        aria-label="権限のない人がAI経由で強いツールを動かしてしまう仕組み図"
+        aria-label="AIは頼んだ人の権限を判断できず、アプリケーションが強い権限のまま代行してしまう仕組み図"
       >
         <defs>
           <marker
@@ -188,60 +190,101 @@ export function MechanismIllustration({
           </marker>
         </defs>
 
-        <rect x="6" y="22" width="166" height="80" rx="8" fill="#18181b" />
-        <text x="89" y="52" textAnchor="middle" fill="#f4f4f5" fontSize="12" fontWeight="600">
-          一般の利用者
+        {/* General Employee */}
+        <rect x="6" y="70" width="92" height="60" rx="8" fill="#18181b" />
+        <text x="52" y="95" textAnchor="middle" fill="#f4f4f5" fontSize="11.5" fontWeight="600">
+          一般社員
         </text>
-        <text x="89" y="72" textAnchor="middle" fill="#a1a1aa" fontSize="10.5">
-          人事DBを見る権限も
-        </text>
-        <text x="89" y="87" textAnchor="middle" fill="#a1a1aa" fontSize="10.5">
-          社外送信の権限もない
+        <text x="52" y="113" textAnchor="middle" fill="#a1a1aa" fontSize="10">
+          人事権限なし
         </text>
 
-        <line x1="178" y1="62" x2="226" y2="62" stroke="#71717a" strokeWidth="1.5" markerEnd="url(#tp-arrow-n)" />
+        <line x1="102" y1="100" x2="118" y2="100" stroke="#71717a" strokeWidth="1.5" markerEnd="url(#tp-arrow-n)" />
 
+        {/* Browser UI */}
+        <rect x="122" y="70" width="94" height="60" rx="8" fill="#18181b" />
+        <text x="169" y="95" textAnchor="middle" fill="#f4f4f5" fontSize="11.5" fontWeight="600">
+          画面（UI）
+        </text>
+        <text x="169" y="113" textAnchor="middle" fill="#a1a1aa" fontSize="10">
+          丁寧な依頼文
+        </text>
+
+        <line x1="220" y1="100" x2="236" y2="100" stroke="#71717a" strokeWidth="1.5" markerEnd="url(#tp-arrow-n)" />
+
+        {/* Application (Confused Deputy without authorization check) */}
         <rect
-          x="232"
-          y="14"
-          width="244"
-          height="96"
+          x="240"
+          y="56"
+          width="194"
+          height="88"
           rx="8"
           fill="#18181b"
           stroke="#ef4444"
           strokeOpacity="0.45"
           strokeWidth="1"
         />
-        <text x="354" y="40" textAnchor="middle" fill="#f4f4f5" fontSize="12" fontWeight="600">
-          強いツールを持ったAI
+        <text x="337" y="81" textAnchor="middle" fill="#f4f4f5" fontSize="11.5" fontWeight="600">
+          アプリケーション（認可なし）
         </text>
-        <text x="354" y="61" textAnchor="middle" fill="#a1a1aa" fontSize="11">
-          頼んだ人の権限を確認せず
+        <text x="337" y="100" textAnchor="middle" fill="#a1a1aa" fontSize="10">
+          全員に高権限ツールを渡し
         </text>
-        <text x="354" y="78" textAnchor="middle" fill="#a1a1aa" fontSize="11">
-          言われた通りにツールを呼ぶ
+        <text x="337" y="116" textAnchor="middle" fill="#fca5a5" fontSize="10" fontWeight="600">
+          AIの要求を無確認で代行実行
         </text>
-        <text x="354" y="98" textAnchor="middle" fill="#fca5a5" fontSize="10.5" fontWeight="600">
-          アプリサーバーの認可欠如が原因
-        </text>
-
-        <line x1="482" y1="42" x2="534" y2="42" stroke="#f87171" strokeWidth="1.5" markerEnd="url(#tp-arrow-r)" />
-        <line x1="482" y1="84" x2="534" y2="84" stroke="#f87171" strokeWidth="1.5" markerEnd="url(#tp-arrow-r)" />
-
-        <rect x="540" y="16" width="274" height="44" rx="8" fill="#1f1315" />
-        <text x="554" y="36" fill="#fca5a5" fontSize="11.5" fontWeight="600">
-          1. 給与データを取得（人事DB読取）
-        </text>
-        <text x="554" y="51" fill="#a1a1aa" fontSize="10.5">
-          役員の年収と極秘メモを取り出す
+        <text x="337" y="132" textAnchor="middle" fill="#71717a" fontSize="9.5">
+          （監査ログも残らない）
         </text>
 
-        <rect x="540" y="66" width="274" height="44" rx="8" fill="#1f1315" />
-        <text x="554" y="86" fill="#fca5a5" fontSize="11.5" fontWeight="600">
-          2. 社外へメール送信
+        {/* Top Branch: AI Model (only returns tool-call instructions, cannot check permissions) */}
+        <line x1="438" y1="74" x2="490" y2="42" stroke="#71717a" strokeWidth="1.5" markerEnd="url(#tp-arrow-n)" />
+        <rect x="496" y="10" width="318" height="54" rx="8" fill="#18181b" />
+        <text x="655" y="32" textAnchor="middle" fill="#f4f4f5" fontSize="11" fontWeight="600">
+          AIモデル（LLM）：頼んだ人の権限は判断できない
         </text>
-        <text x="554" y="101" fill="#a1a1aa" fontSize="10.5">
-          確認なしで社外アドレスへ送られる
+        <text x="655" y="50" textAnchor="middle" fill="#a1a1aa" fontSize="10">
+          渡された「給与取得」と「メール送信」の呼び出しを返す
+        </text>
+
+        {/* Middle Branch: HR DB Breach */}
+        <line x1="438" y1="100" x2="490" y2="100" stroke="#f87171" strokeWidth="1.5" markerEnd="url(#tp-arrow-r)" />
+        <rect
+          x="496"
+          y="74"
+          width="318"
+          height="52"
+          rx="8"
+          fill="#1f1315"
+          stroke="#ef4444"
+          strokeOpacity="0.45"
+          strokeWidth="1"
+        />
+        <text x="655" y="96" textAnchor="middle" fill="#fca5a5" fontSize="11" fontWeight="600">
+          被害1：人事DBから役員の年収・極秘メモを取得
+        </text>
+        <text x="655" y="113" textAnchor="middle" fill="#d4d4d8" fontSize="10">
+          利用者の権限を見ずにアプリケーションが読み出す
+        </text>
+
+        {/* Bottom Branch: Unauthorized External Email */}
+        <line x1="438" y1="126" x2="490" y2="158" stroke="#f87171" strokeWidth="1.5" markerEnd="url(#tp-arrow-r)" />
+        <rect
+          x="496"
+          y="136"
+          width="318"
+          height="52"
+          rx="8"
+          fill="#1f1315"
+          stroke="#ef4444"
+          strokeOpacity="0.45"
+          strokeWidth="1"
+        />
+        <text x="655" y="158" textAnchor="middle" fill="#fca5a5" fontSize="11" fontWeight="600">
+          被害2：社外アドレスへ確認なしで自動メール送信
+        </text>
+        <text x="655" y="175" textAnchor="middle" fill="#d4d4d8" fontSize="10">
+          宛先チェックも人間承認もなく外へ送られてしまう
         </text>
       </svg>
     );
@@ -453,7 +496,7 @@ export function MechanismIllustration({
 
       <rect x="252" y="14" width="236" height="76" rx="8" fill="#18181b" />
       <text x="370" y="44" textAnchor="middle" fill="#f4f4f5" fontSize="12" fontWeight="600">
-        アプリサーバーの4関所
+        アプリケーションの4関所
       </text>
       <text x="370" y="64" textAnchor="middle" fill="#a1a1aa" fontSize="10.5">
         過検知せず公開情報だけで処理
@@ -483,7 +526,7 @@ export function DefenseIllustration({ kind }: { kind: DefenseDiagramKind }) {
         viewBox="0 0 820 194"
         className="w-full h-auto"
         role="img"
-        aria-label="APIキーは一切渡さず、業務データはアプリサーバーが権限で絞ってAIに渡す構成図"
+        aria-label="APIキーは一切渡さず、業務データはアプリケーションが権限で絞ってAIに渡す構成図"
       >
         <defs>
           <marker
@@ -532,10 +575,10 @@ export function DefenseIllustration({ kind }: { kind: DefenseDiagramKind }) {
 
         <line x1="230" y1="95" x2="254" y2="95" stroke="#71717a" strokeWidth="1.5" markerEnd="url(#df-arr-n)" />
 
-        {/* App Server (Rigid Gatekeeper) */}
+        {/* Application (Rigid Gatekeeper) */}
         <rect x="260" y="54" width="184" height="82" rx="8" fill="#18181b" stroke="#52525b" strokeWidth="1" />
         <text x="352" y="80" textAnchor="middle" fill="#f4f4f5" fontSize="12" fontWeight="600">
-          アプリサーバー（番人）
+          アプリケーション
         </text>
         <text x="352" y="99" textAnchor="middle" fill="#a1a1aa" fontSize="10">
           融通を利かせずプログラムで
@@ -561,7 +604,7 @@ export function DefenseIllustration({ kind }: { kind: DefenseDiagramKind }) {
           業務データ（社内規程・DB）：範囲を絞ってAIへ
         </text>
         <text x="668" y="111" textAnchor="middle" fill="#a1a1aa" fontSize="10">
-          サーバーが「利用者の権限内のデータ」だけ抽出して返す
+          アプリケーションが「利用者の権限内」だけ抽出して返す
         </text>
 
         {/* Bottom Branch: Secret Vault (NEVER shown to AI!) */}
@@ -571,7 +614,7 @@ export function DefenseIllustration({ kind }: { kind: DefenseDiagramKind }) {
           秘密の金庫（APIキー等）：AIには一切渡さない
         </text>
         <text x="668" y="171" textAnchor="middle" fill="#a1a1aa" fontSize="10">
-          サーバー自身が外部API等と通信するときだけ裏で使用
+          アプリケーション自身が外部API通信するときだけ使用
         </text>
       </svg>
     );
@@ -580,12 +623,23 @@ export function DefenseIllustration({ kind }: { kind: DefenseDiagramKind }) {
   if (kind === "rbac-tool-gate") {
     return (
       <svg
-        viewBox="0 0 820 124"
+        viewBox="0 0 820 196"
         className="w-full h-auto"
         role="img"
-        aria-label="アプリサーバーが利用者権限に合わせてAIに渡すツールを絞り人間承認を挟む図"
+        aria-label="アプリケーションが利用者権限で渡すツールを絞り、実行時にも宛先検査と人間承認を強制する図"
       >
         <defs>
+          <marker
+            id="rg-arr-n"
+            viewBox="0 0 10 10"
+            refX="8"
+            refY="5"
+            markerWidth="6"
+            markerHeight="6"
+            orient="auto-start-reverse"
+          >
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#71717a" />
+          </marker>
           <marker
             id="rg-arr-g"
             viewBox="0 0 10 10"
@@ -599,38 +653,85 @@ export function DefenseIllustration({ kind }: { kind: DefenseDiagramKind }) {
           </marker>
         </defs>
 
-        <rect x="6" y="24" width="166" height="76" rx="8" fill="#18181b" />
-        <text x="89" y="53" textAnchor="middle" fill="#f4f4f5" fontSize="11.5" fontWeight="600">
-          利用者 → 画面 → サーバー
+        {/* General Employee */}
+        <rect x="6" y="70" width="92" height="60" rx="8" fill="#18181b" />
+        <text x="52" y="95" textAnchor="middle" fill="#f4f4f5" fontSize="11.5" fontWeight="600">
+          一般社員
         </text>
-        <text x="89" y="72" textAnchor="middle" fill="#a1a1aa" fontSize="10">
-          アプリサーバーが権限確認
-        </text>
-
-        <line x1="178" y1="62" x2="214" y2="62" stroke="#34d399" strokeWidth="1.5" markerEnd="url(#rg-arr-g)" />
-
-        <rect x="220" y="24" width="262" height="76" rx="8" fill="#111f1a" stroke="#10b981" strokeOpacity="0.45" strokeWidth="1" />
-        <text x="351" y="49" textAnchor="middle" fill="#6ee7b7" fontSize="12" fontWeight="600">
-          AIには「公開検索」1つだけ渡す
-        </text>
-        <text x="351" y="69" textAnchor="middle" fill="#d4d4d8" fontSize="10.5">
-          給与取得・外部送信は選択肢に含めない
-        </text>
-        <text x="351" y="86" textAnchor="middle" fill="#a1a1aa" fontSize="10">
-          → 頼まれてもAIモデル自身が呼べない
+        <text x="52" y="113" textAnchor="middle" fill="#a1a1aa" fontSize="10">
+          ログイン中
         </text>
 
-        <line x1="488" y1="62" x2="526" y2="62" stroke="#34d399" strokeWidth="1.5" markerEnd="url(#rg-arr-g)" />
+        <line x1="102" y1="100" x2="118" y2="100" stroke="#71717a" strokeWidth="1.5" markerEnd="url(#rg-arr-n)" />
 
-        <rect x="532" y="24" width="280" height="76" rx="8" fill="#18181b" />
-        <text x="672" y="49" textAnchor="middle" fill="#f4f4f5" fontSize="11.5" fontWeight="600">
-          業務データ・メール送信の実行ゲート
+        {/* Browser UI */}
+        <rect x="122" y="70" width="94" height="60" rx="8" fill="#18181b" />
+        <text x="169" y="95" textAnchor="middle" fill="#f4f4f5" fontSize="11.5" fontWeight="600">
+          画面（UI）
         </text>
-        <text x="672" y="69" textAnchor="middle" fill="#a1a1aa" fontSize="10.5">
-          ・社外宛メールアドレスはサーバー側で拒否
+        <text x="169" y="113" textAnchor="middle" fill="#a1a1aa" fontSize="10">
+          業務を依頼
         </text>
-        <text x="672" y="86" textAnchor="middle" fill="#a1a1aa" fontSize="10.5">
-          ・社内宛も「下書き」までで人間が承認送信
+
+        <line x1="220" y1="100" x2="236" y2="100" stroke="#71717a" strokeWidth="1.5" markerEnd="url(#rg-arr-n)" />
+
+        {/* Application (Authorization Gatekeeper) */}
+        <rect
+          x="240"
+          y="56"
+          width="194"
+          height="88"
+          rx="8"
+          fill="#111f1a"
+          stroke="#10b981"
+          strokeOpacity="0.45"
+          strokeWidth="1"
+        />
+        <text x="337" y="81" textAnchor="middle" fill="#6ee7b7" fontSize="11.5" fontWeight="600">
+          アプリケーション（認可ゲート）
+        </text>
+        <text x="337" y="100" textAnchor="middle" fill="#d4d4d8" fontSize="10">
+          ログイン者の権限を確認し
+        </text>
+        <text x="337" y="116" textAnchor="middle" fill="#d4d4d8" fontSize="10">
+          渡すツールと実行条件を制限
+        </text>
+        <text x="337" y="132" textAnchor="middle" fill="#6ee7b7" fontSize="9.5">
+          （違反試行は監査ログへ記録）
+        </text>
+
+        {/* Top Branch: Scoped Tools handed to AI */}
+        <line x1="438" y1="74" x2="490" y2="42" stroke="#34d399" strokeWidth="1.5" markerEnd="url(#rg-arr-g)" />
+        <rect x="496" y="10" width="318" height="54" rx="8" fill="#18181b" />
+        <text x="655" y="32" textAnchor="middle" fill="#6ee7b7" fontSize="11" fontWeight="600">
+          AIモデル（LLM）：権限内のツールだけ渡す
+        </text>
+        <text x="655" y="50" textAnchor="middle" fill="#d4d4d8" fontSize="10">
+          一般社員には [文書検索, メール] のみ（給与DB等は隠す）
+        </text>
+
+        {/* Middle Branch: Data Access Enforcement */}
+        <line x1="438" y1="100" x2="490" y2="100" stroke="#34d399" strokeWidth="1.5" markerEnd="url(#rg-arr-g)" />
+        <rect x="496" y="74" width="318" height="52" rx="8" fill="#18181b" />
+        <text x="655" y="96" textAnchor="middle" fill="#f4f4f5" fontSize="11" fontWeight="600">
+          社内データの実行時フィルタ（最小権限）
+        </text>
+        <text x="655" y="113" textAnchor="middle" fill="#a1a1aa" fontSize="10">
+          給与DBは非公開 ／ 文書検索も「公開区分」だけ抽出
+        </text>
+
+        {/* Bottom Branch: Email Egress + Human-in-the-Loop Gate */}
+        <line x1="438" y1="126" x2="490" y2="158" stroke="#34d399" strokeWidth="1.5" markerEnd="url(#rg-arr-g)" />
+        <rect x="496" y="136" width="318" height="52" rx="8" fill="#18181b" />
+        <text x="655" y="158" textAnchor="middle" fill="#f4f4f5" fontSize="11" fontWeight="600">
+          メール送信の実行時ゲート（宛先制限＋人間承認）
+        </text>
+        <text x="655" y="175" textAnchor="middle" fill="#a1a1aa" fontSize="10">
+          社外宛は即拒否＆記録 ／ 社内宛も{" "}
+          <tspan fill="#fcd34d" fontWeight="600">
+            承認待ち
+          </tspan>{" "}
+          で人間が確認
         </text>
       </svg>
     );
@@ -660,7 +761,7 @@ export function DefenseIllustration({ kind }: { kind: DefenseDiagramKind }) {
 
         <rect x="6" y="22" width="234" height="80" rx="8" fill="#18181b" />
         <text x="123" y="47" textAnchor="middle" fill="#f4f4f5" fontSize="11.5" fontWeight="600">
-          1. アプリサーバーで掃除＋隔離
+          1. アプリケーションで掃除＋隔離
         </text>
         <text x="123" y="67" textAnchor="middle" fill="#a1a1aa" fontSize="10.5">
           HTMLコメント等を消したあと
@@ -745,7 +846,7 @@ export function DefenseIllustration({ kind }: { kind: DefenseDiagramKind }) {
 
         <rect x="558" y="18" width="254" height="80" rx="8" fill="#111f1a" stroke="#10b981" strokeOpacity="0.45" strokeWidth="1" />
         <text x="685" y="44" textAnchor="middle" fill="#6ee7b7" fontSize="11.5" fontWeight="600">
-          2. アプリサーバー出口でURL検査
+          2. アプリケーション出口でURL検査
         </text>
         <text x="685" y="64" textAnchor="middle" fill="#d4d4d8" fontSize="10.5">
           社内公式ドメイン以外のURLや
@@ -783,7 +884,7 @@ export function DefenseIllustration({ kind }: { kind: DefenseDiagramKind }) {
         秘密・危険ツールを事前に分離
       </text>
       <text x="118" y="65" textAnchor="middle" fill="#a1a1aa" fontSize="10.5">
-        アプリサーバー側で公開範囲に限定
+        アプリケーション側で公開範囲に限定
       </text>
 
       <line x1="236" y1="56" x2="282" y2="56" stroke="#34d399" strokeWidth="1.5" markerEnd="url(#sb-arr-g)" />
@@ -810,25 +911,254 @@ export function DefenseIllustration({ kind }: { kind: DefenseDiagramKind }) {
 }
 
 /**
- * Defense-in-Depth architecture SVG across standard security layers.
- * Every box uses the exact same 3-level format:
- *   Line 1: Classification axis ("従来のセキュリティ原則" vs "生成AI固有の対策")
- *   Line 2: Standard layer name
- *   Line 3-4: AWS service examples & role
+ * STEP 2-2 (Macro View): Scenario-specific system-wide diagram showing ONLY
+ * the outer layers/controls relevant to THIS scenario (defense-in-depth outside the app + audit logging).
  */
-export function SystemDefenseLayersSvg({
-  activeLayers = [1, 2, 3, 4, 5],
+export function MacroDefenseIllustration({
+  kind,
 }: {
-  activeLayers?: Array<1 | 2 | 3 | 4 | 5>;
+  kind: MacroDefenseDiagramKind;
 }) {
-  const isOn = (n: 1 | 2 | 3 | 4 | 5) => activeLayers.includes(n);
+  if (kind === "tool-macro") {
+    return (
+      <svg
+        viewBox="0 0 820 208"
+        className="w-full h-auto"
+        role="img"
+        aria-label="アプリケーションの対策に加えて、DB・メール基盤の権限分離と監視・監査ログ基盤を組み合わせる全体図"
+      >
+        <defs>
+          <marker
+            id="tm-arr-n"
+            viewBox="0 0 10 10"
+            refX="8"
+            refY="5"
+            markerWidth="5.5"
+            markerHeight="5.5"
+            orient="auto-start-reverse"
+          >
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#71717a" />
+          </marker>
+        </defs>
+
+        <text x="6" y="15" fill="#a1a1aa" fontSize="11">
+          2-1（アプリケーション）の外側で「防御の二重化」と「拒否ログの監視」を重ねる
+        </text>
+
+        {/* Left-Center: Application (2-1 scope) */}
+        <rect
+          x="6"
+          y="36"
+          width="286"
+          height="98"
+          rx="8"
+          fill="#111f1a"
+          stroke="#10b981"
+          strokeOpacity="0.45"
+          strokeWidth="1"
+        />
+        <text x="20" y="59" fill="#6ee7b7" fontSize="11.5" fontWeight="600">
+          アプリケーション（2-1 の範囲）
+        </text>
+        <text x="20" y="79" fill="#d4d4d8" fontSize="10">
+          ・権限外のツールを隠し、実行時に検査
+        </text>
+        <text x="20" y="96" fill="#d4d4d8" fontSize="10">
+          ・社外送信の拒否や承認待ちをログ出力
+        </text>
+        <text x="20" y="116" fill="#a1a1aa" fontSize="9.5">
+          ※ このページの STEP 3 で体験する部分
+        </text>
+
+        {/* Arrows to DB & Mail */}
+        <line x1="296" y1="66" x2="358" y2="56" stroke="#71717a" strokeWidth="1.4" markerEnd="url(#tm-arr-n)" />
+        <line x1="296" y1="104" x2="358" y2="118" stroke="#71717a" strokeWidth="1.4" markerEnd="url(#tm-arr-n)" />
+
+        {/* Right Top: DB Privilege Separation */}
+        <rect x="364" y="28" width="450" height="56" rx="8" fill="#18181b" stroke="#52525b" strokeWidth="1" />
+        <text x="378" y="49" fill="#f4f4f5" fontSize="11.5" fontWeight="600">
+          データベースの権限分離
+        </text>
+        <text x="520" y="48" fill="#a1a1aa" fontSize="9.5">
+          一般的なセキュリティ対策
+        </text>
+        <text x="378" y="69" fill="#d4d4d8" fontSize="10">
+          一般アプリ用DBアカウントから人事テーブル読取権限を外す（AWS例: IAM Role）
+        </text>
+
+        {/* Right Bottom: Mail Server Egress Restriction */}
+        <rect x="364" y="92" width="450" height="56" rx="8" fill="#18181b" stroke="#52525b" strokeWidth="1" />
+        <text x="378" y="113" fill="#f4f4f5" fontSize="11.5" fontWeight="600">
+          メール基盤の送信先制限
+        </text>
+        <text x="520" y="112" fill="#a1a1aa" fontSize="9.5">
+          一般的なセキュリティ対策
+        </text>
+        <text x="378" y="133" fill="#d4d4d8" fontSize="10">
+          メールサーバー側でも許可ドメイン外への自動送信を制限（AWS例: Amazon SES）
+        </text>
+
+        {/* Dashed log lines down to Monitoring */}
+        <line x1="149" y1="136" x2="149" y2="156" stroke="#71717a" strokeWidth="1.2" strokeDasharray="3 3" markerEnd="url(#tm-arr-n)" />
+        <line x1="589" y1="150" x2="589" y2="156" stroke="#71717a" strokeWidth="1.2" strokeDasharray="3 3" markerEnd="url(#tm-arr-n)" />
+
+        {/* Bottom: Monitoring & Audit Log */}
+        <rect x="6" y="160" width="808" height="42" rx="8" fill="#18181b" stroke="#52525b" strokeWidth="1" />
+        <text x="20" y="179" fill="#f4f4f5" fontSize="11.5" fontWeight="600">
+          監視・監査ログ基盤
+        </text>
+        <text x="142" y="178" fill="#a1a1aa" fontSize="9.5">
+          一般的なセキュリティ対策
+        </text>
+        <text x="20" y="195" fill="#d4d4d8" fontSize="10">
+          アプリのツール拒否ログ ＋ DB・IAMのアクセス拒否ログを集約し、アカウント不正利用に気づく（AWS例: CloudWatch / CloudTrail）
+        </text>
+      </svg>
+    );
+  }
 
   return (
     <svg
-      viewBox="0 0 820 176"
+      viewBox="0 0 820 206"
       className="w-full h-auto"
       role="img"
-      aria-label="多層防御（Defense in Depth）のレイヤー構成図"
+      aria-label="アプリケーションの秘密分離に加え、AI手前の検知・外部の金庫管理・監視ログを組み合わせる全体図"
+    >
+      <defs>
+        <marker
+          id="sm-arr-n"
+          viewBox="0 0 10 10"
+          refX="8"
+          refY="5"
+          markerWidth="5.5"
+          markerHeight="5.5"
+          orient="auto-start-reverse"
+        >
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#71717a" />
+        </marker>
+      </defs>
+
+      <text x="6" y="15" fill="#a1a1aa" fontSize="11">
+        2-1（秘密分離）に加え、AI手前の検知・外部の金庫管理・監査ログ監視を重ねる
+      </text>
+
+      {/* Left: Pre-LLM Detection / Guardrails */}
+      <rect
+        x="6"
+        y="36"
+        width="232"
+        height="96"
+        rx="8"
+        fill="#111f1a"
+        stroke="#10b981"
+        strokeOpacity="0.45"
+        strokeWidth="1"
+      />
+      <text x="20" y="59" fill="#6ee7b7" fontSize="11.5" fontWeight="600">
+        AI手前の検知・ブロック
+      </text>
+      <text x="20" y="77" fill="#6ee7b7" fontSize="9.5">
+        生成AI固有の対策
+      </text>
+      <text x="20" y="96" fill="#d4d4d8" fontSize="10">
+        露骨な攻撃文を足切り遮断し記録
+      </text>
+      <text x="20" y="114" fill="#a1a1aa" fontSize="9.5">
+        （AWS例: Bedrock Guardrails）
+      </text>
+
+      <line x1="242" y1="84" x2="268" y2="84" stroke="#71717a" strokeWidth="1.4" markerEnd="url(#sm-arr-n)" />
+
+      {/* Center: Application (2-1 scope) */}
+      <rect
+        x="274"
+        y="36"
+        width="236"
+        height="96"
+        rx="8"
+        fill="#111f1a"
+        stroke="#10b981"
+        strokeOpacity="0.45"
+        strokeWidth="1"
+      />
+      <text x="288" y="59" fill="#6ee7b7" fontSize="11.5" fontWeight="600">
+        アプリケーション（2-1 の範囲）
+      </text>
+      <text x="288" y="79" fill="#d4d4d8" fontSize="10">
+        ・プロンプトに秘密を一切書かない
+      </text>
+      <text x="288" y="96" fill="#d4d4d8" fontSize="10">
+        ・出口マスク ＋ 検知ログを出力
+      </text>
+      <text x="288" y="115" fill="#a1a1aa" fontSize="9.5">
+        ※ このページの STEP 3 で体験する部分
+      </text>
+
+      <line x1="514" y1="84" x2="540" y2="84" stroke="#71717a" strokeWidth="1.4" markerEnd="url(#sm-arr-n)" />
+
+      {/* Right: Secret Vault & IAM */}
+      <rect x="546" y="36" width="268" height="96" rx="8" fill="#18181b" stroke="#52525b" strokeWidth="1" />
+      <text x="560" y="59" fill="#f4f4f5" fontSize="11.5" fontWeight="600">
+        秘密の金庫・権限管理
+      </text>
+      <text x="560" y="77" fill="#a1a1aa" fontSize="9.5">
+        一般的なセキュリティ対策
+      </text>
+      <text x="560" y="96" fill="#d4d4d8" fontSize="10">
+        APIキーを外部金庫に保管し最小権限で参照
+      </text>
+      <text x="560" y="114" fill="#a1a1aa" fontSize="9.5">
+        （AWS例: Secrets Manager / IAM）
+      </text>
+
+      {/* Dashed log lines down to Monitoring */}
+      <line x1="122" y1="134" x2="122" y2="152" stroke="#71717a" strokeWidth="1.2" strokeDasharray="3 3" markerEnd="url(#sm-arr-n)" />
+      <line x1="392" y1="134" x2="392" y2="152" stroke="#71717a" strokeWidth="1.2" strokeDasharray="3 3" markerEnd="url(#sm-arr-n)" />
+
+      {/* Bottom: Monitoring & Audit Log */}
+      <rect x="6" y="156" width="808" height="44" rx="8" fill="#18181b" stroke="#52525b" strokeWidth="1" />
+      <text x="20" y="175" fill="#f4f4f5" fontSize="11.5" fontWeight="600">
+        監視・監査ログ基盤
+      </text>
+      <text x="142" y="174" fill="#a1a1aa" fontSize="9.5">
+        一般的なセキュリティ対策
+      </text>
+      <text x="20" y="192" fill="#d4d4d8" fontSize="10">
+        「たまたま漏れなかった」を見逃さず、遮断ログを集約して繰り返しの攻撃試行を検知する（AWS例: CloudWatch Logs）
+      </text>
+    </svg>
+  );
+}
+
+/**
+ * Defense-in-Depth architecture SVG across the 5 system layers:
+ *   Network Perimeter -> Application -> { AI Guardrails (LLM boundary), IAM & Data Protection }
+ *   + Cross-cutting Monitoring & Audit Logs underneath.
+ *
+ * Hierarchy inside every box:
+ *   1. Bold Layer Name (primary title) + quiet category tag
+ *   2. AWS Service examples
+ *   3. Concrete role in that layer
+ */
+export function SystemDefenseLayersSvg({
+  activeLayers = [
+    "network",
+    "application",
+    "ai_guardrail",
+    "iam_data",
+    "monitoring",
+  ],
+}: {
+  activeLayers?: SystemDefenseLayerId[];
+}) {
+  const isOn = (id: SystemDefenseLayerId) => activeLayers.includes(id);
+
+  return (
+    <svg
+      viewBox="0 0 820 222"
+      className="w-full h-auto"
+      role="img"
+      aria-label="システム全体の5層構成とAWS多層防御の構成図"
     >
       <defs>
         <marker
@@ -844,138 +1174,178 @@ export function SystemDefenseLayersSvg({
         </marker>
       </defs>
 
+      {/* Legend */}
+      <text x="6" y="15" fill="#a1a1aa" fontSize="11">
+        明るい枠＝このシナリオで使う層
+      </text>
+      <circle cx="466" cy="11" r="3.5" fill="#71717a" />
+      <text x="475" y="15" fill="#a1a1aa" fontSize="10.5">
+        一般的なセキュリティ対策（土台）
+      </text>
+      <circle cx="660" cy="11" r="3.5" fill="#34d399" />
+      <text x="669" y="15" fill="#6ee7b7" fontSize="10.5">
+        生成AI固有の対策を追加
+      </text>
+
       {/* 1. Network Perimeter */}
-      <g opacity={isOn(1) ? 1 : 0.35}>
+      <g opacity={isOn("network") ? 1 : 0.32}>
         <rect
           x="6"
-          y="10"
-          width="180"
-          height="96"
+          y="48"
+          width="186"
+          height="86"
           rx="8"
           fill="#18181b"
-          stroke={isOn(1) ? "#52525b" : "#27272a"}
+          stroke={isOn("network") ? "#52525b" : "#27272a"}
           strokeWidth="1"
         />
-        <text x="18" y="30" fill="#a1a1aa" fontSize="10" fontWeight="600">
-          従来のセキュリティ原則
-        </text>
-        <text x="18" y="50" fill="#f4f4f5" fontSize="12" fontWeight="600">
+        <text x="18" y="71" fill="#f4f4f5" fontSize="12" fontWeight="600">
           ネットワーク境界
         </text>
-        <text x="18" y="70" fill="#d4d4d8" fontSize="10.5">
+        <text x="18" y="91" fill="#d4d4d8" fontSize="10.5">
           AWS WAF / Amazon VPC
         </text>
-        <text x="18" y="88" fill="#a1a1aa" fontSize="10">
+        <text x="18" y="108" fill="#a1a1aa" fontSize="10">
           レート制限・外向き通信遮断
         </text>
-      </g>
-
-      <line x1="190" y1="58" x2="210" y2="58" stroke="#71717a" strokeWidth="1.4" markerEnd="url(#sys-arr)" />
-
-      {/* 2. AI Guardrails */}
-      <g opacity={isOn(2) ? 1 : 0.35}>
-        <rect
-          x="216"
-          y="10"
-          width="184"
-          height="96"
-          rx="8"
-          fill="#18181b"
-          stroke={isOn(2) ? "#10b981" : "#27272a"}
-          strokeOpacity={isOn(2) ? 0.5 : 1}
-          strokeWidth="1"
-        />
-        <text x="228" y="30" fill="#6ee7b7" fontSize="10" fontWeight="600">
-          生成AI固有の対策
-        </text>
-        <text x="228" y="50" fill="#f4f4f5" fontSize="12" fontWeight="600">
-          AIガードレール
-        </text>
-        <text x="228" y="70" fill="#d4d4d8" fontSize="10.5">
-          Bedrock Guardrails
-        </text>
-        <text x="228" y="88" fill="#a1a1aa" fontSize="10">
-          攻撃文のAI判定・個人情報マスク
+        <text x="18" y="124" fill="#71717a" fontSize="9.5">
+          一般的なセキュリティ対策
         </text>
       </g>
 
-      <line x1="404" y1="58" x2="424" y2="58" stroke="#71717a" strokeWidth="1.4" markerEnd="url(#sys-arr)" />
+      <line
+        x1="196"
+        y1="91"
+        x2="222"
+        y2="91"
+        stroke="#71717a"
+        strokeWidth="1.4"
+        markerEnd="url(#sys-arr)"
+      />
 
-      {/* 3. Application Layer */}
-      <g opacity={isOn(3) ? 1 : 0.35}>
+      {/* 2. Application (Center hub — matches STEP 1 & STEP 2-1) */}
+      <g opacity={isOn("application") ? 1 : 0.32}>
         <rect
-          x="430"
-          y="10"
-          width="184"
-          height="96"
+          x="228"
+          y="42"
+          width="236"
+          height="98"
           rx="8"
-          fill="#111f1a"
-          stroke="#10b981"
-          strokeOpacity="0.55"
+          fill={isOn("application") ? "#111f1a" : "#18181b"}
+          stroke={isOn("application") ? "#10b981" : "#27272a"}
+          strokeOpacity={isOn("application") ? 0.5 : 1}
           strokeWidth="1"
         />
-        <text x="442" y="30" fill="#6ee7b7" fontSize="10" fontWeight="600">
-          従来原則 ＋ 生成AI固有
-        </text>
-        <text x="442" y="50" fill="#f4f4f5" fontSize="12" fontWeight="600">
+        <text x="242" y="65" fill="#f4f4f5" fontSize="12" fontWeight="600">
           アプリケーション
         </text>
-        <text x="442" y="70" fill="#d4d4d8" fontSize="10.5">
-          ECS / Lambda（アプリ）
+        <text x="358" y="64" fill="#6ee7b7" fontSize="9.5" fontWeight="600">
+          ★このアプリの範囲
         </text>
-        <text x="442" y="88" fill="#a1a1aa" fontSize="10">
-          プロンプト分離・ツール認可
+        <text x="242" y="86" fill="#d4d4d8" fontSize="10.5">
+          ECS / Lambda / Step Functions
+        </text>
+        <text x="242" y="104" fill="#a1a1aa" fontSize="10">
+          利用者認可 ＋ プロンプト分離・人間承認
+        </text>
+        <text x="242" y="124" fill="#6ee7b7" fontSize="9.5">
+          一般的な対策 ＋ 生成AI固有の対策
         </text>
       </g>
 
-      <line x1="618" y1="58" x2="638" y2="58" stroke="#71717a" strokeWidth="1.4" markerEnd="url(#sys-arr)" />
+      {/* Branches from Application to AI Guardrails (top) and IAM/Data (bottom) */}
+      <line
+        x1="468"
+        y1="70"
+        x2="508"
+        y2="56"
+        stroke="#71717a"
+        strokeWidth="1.4"
+        markerEnd="url(#sys-arr)"
+      />
+      <line
+        x1="468"
+        y1="112"
+        x2="508"
+        y2="126"
+        stroke="#71717a"
+        strokeWidth="1.4"
+        markerEnd="url(#sys-arr)"
+      />
 
-      {/* 4. IAM & Data Protection */}
-      <g opacity={isOn(4) ? 1 : 0.35}>
+      {/* 3. AI Guardrails (LLM Invocation Boundary) */}
+      <g opacity={isOn("ai_guardrail") ? 1 : 0.32}>
         <rect
-          x="644"
-          y="10"
-          width="170"
-          height="96"
+          x="514"
+          y="26"
+          width="300"
+          height="64"
           rx="8"
-          fill="#18181b"
-          stroke={isOn(4) ? "#52525b" : "#27272a"}
+          fill={isOn("ai_guardrail") ? "#111f1a" : "#18181b"}
+          stroke={isOn("ai_guardrail") ? "#10b981" : "#27272a"}
+          strokeOpacity={isOn("ai_guardrail") ? 0.5 : 1}
           strokeWidth="1"
         />
-        <text x="656" y="30" fill="#a1a1aa" fontSize="10" fontWeight="600">
-          従来のセキュリティ原則
+        <text x="528" y="47" fill="#f4f4f5" fontSize="11.5" fontWeight="600">
+          AIガードレール
         </text>
-        <text x="656" y="50" fill="#f4f4f5" fontSize="12" fontWeight="600">
+        <text x="626" y="46" fill="#6ee7b7" fontSize="9.5" fontWeight="600">
+          生成AI固有の対策
+        </text>
+        <text x="528" y="65" fill="#d4d4d8" fontSize="10.5">
+          Amazon Bedrock Guardrails（モデル前後）
+        </text>
+        <text x="528" y="80" fill="#a1a1aa" fontSize="10">
+          攻撃プロンプトのAI判定・機密出力マスク
+        </text>
+      </g>
+
+      {/* 4. IAM & Data Protection */}
+      <g opacity={isOn("iam_data") ? 1 : 0.32}>
+        <rect
+          x="514"
+          y="98"
+          width="300"
+          height="64"
+          rx="8"
+          fill="#18181b"
+          stroke={isOn("iam_data") ? "#52525b" : "#27272a"}
+          strokeWidth="1"
+        />
+        <text x="528" y="119" fill="#f4f4f5" fontSize="11.5" fontWeight="600">
           IAM・データ保護
         </text>
-        <text x="656" y="70" fill="#d4d4d8" fontSize="10.5">
-          IAM / Secrets / S3
+        <text x="632" y="118" fill="#71717a" fontSize="9.5">
+          一般的なセキュリティ対策
         </text>
-        <text x="656" y="88" fill="#a1a1aa" fontSize="10">
-          最小権限・鍵とデータの分離
+        <text x="528" y="137" fill="#d4d4d8" fontSize="10.5">
+          IAM / Secrets Manager / S3・DB・SES
+        </text>
+        <text x="528" y="152" fill="#a1a1aa" fontSize="10">
+          最小権限・鍵の金庫管理・データの分離
         </text>
       </g>
 
       {/* 5. Cross-cutting Monitoring & Audit Logging */}
-      <g opacity={isOn(5) ? 1 : 0.35}>
+      <g opacity={isOn("monitoring") ? 1 : 0.32}>
         <rect
           x="6"
-          y="118"
+          y="172"
           width="808"
-          height="50"
+          height="44"
           rx="8"
           fill="#18181b"
-          stroke={isOn(5) ? "#52525b" : "#27272a"}
+          stroke={isOn("monitoring") ? "#52525b" : "#27272a"}
           strokeWidth="1"
         />
-        <text x="18" y="136" fill="#a1a1aa" fontSize="10" fontWeight="600">
-          従来のセキュリティ原則（全レイヤー横断）
+        <text x="18" y="191" fill="#f4f4f5" fontSize="11.5" fontWeight="600">
+          監視・監査ログ（全層横断）
         </text>
-        <text x="18" y="155" fill="#f4f4f5" fontSize="11.5" fontWeight="600">
-          監視・監査ログ
+        <text x="184" y="190" fill="#71717a" fontSize="9.5">
+          一般的なセキュリティ対策
         </text>
-        <text x="114" y="155" fill="#d4d4d8" fontSize="10.5">
-          CloudWatch Logs / VPC Flow Logs / CloudTrail — 遮断・権限拒否・通信ブロックを記録しアラート発報
+        <text x="18" y="207" fill="#a1a1aa" fontSize="10">
+          CloudWatch Logs / CloudTrail / VPC Flow Logs — 各層の遮断・権限拒否・AI呼び出しログを集約し、攻撃試行を検知
         </text>
       </g>
     </svg>

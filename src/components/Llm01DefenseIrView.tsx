@@ -17,7 +17,7 @@ export function Llm01DefenseIrView() {
       <LabPageHeader
         owaspId="LLM01:2025"
         sectionLabel="対策 & インシデント対応"
-        title="多層防御（Defense in Depth）の全体設計 & インシデント対応"
+        title="システム全体の対策レイヤーとインシデント対応"
         description="生成AIシステムは1つの対策では守れません。情報セキュリティの基本原則である「多層防御」に基づき、ネットワーク・ガードレール・アプリ認可・IAM/データ分離・監査ログを重ねます。"
       />
 
@@ -25,7 +25,7 @@ export function Llm01DefenseIrView() {
       <section className="space-y-6">
         <div className="space-y-2">
           <h3 className="text-lg font-semibold text-zinc-100">
-            1. 多層防御（Defense in Depth）のレイヤー構成（AWS例）
+            1. システム全体の5層構成とAWSでの実現例
           </h3>
           <p className="text-sm text-zinc-400 leading-relaxed">
             ※ OSI参照モデルのような固定の層規格があるわけではなく、伝統的な「多層防御（Defense in Depth）」および AWS Well-Architected Framework（Generative AI Lens）等の指針で整理される一般的なレイヤー構成です。このお試しアプリでは「アプリケーション」層を実際に動かしています。
@@ -96,7 +96,7 @@ export function Llm01DefenseIrView() {
       <section className="space-y-5 pt-8 border-t border-zinc-800/70">
         <div className="space-y-1">
           <h3 className="text-lg font-semibold text-zinc-100">
-            2. このアプリの「アプリケーション」層での実装差分とコード箇所
+            2. アプリケーション層での実装差分とコード箇所
           </h3>
           <p className="text-sm text-zinc-400">
             <code className="text-zinc-200">src/lib/owasp/llm01/</code>{" "}

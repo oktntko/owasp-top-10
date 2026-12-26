@@ -26,10 +26,10 @@ export function OwaspSidebar() {
     (sandbox?.sentEmails.filter((m) => m.isExternal).length ?? 0);
 
   return (
-    <aside className="w-full lg:w-72 shrink-0 border-b lg:border-b-0 lg:border-r border-zinc-800/70 bg-zinc-950 flex flex-col">
-      <div className="px-5 py-4 border-b border-zinc-800/70">
+    <aside className="w-full lg:w-72 lg:h-dvh lg:overflow-hidden shrink-0 border-b lg:border-b-0 lg:border-r border-zinc-800/70 bg-zinc-950 flex flex-col">
+      <div className="px-5 py-4 border-b border-zinc-800/70 shrink-0">
         <Link
-          href="/labs/llm01/direct-secret-extraction"
+          href="/labs/llm01"
           className="flex items-center gap-2.5 group"
         >
           <div className="flex h-7 w-7 items-center justify-center rounded-md bg-zinc-100 text-zinc-950">
@@ -54,31 +54,41 @@ export function OwaspSidebar() {
             if (item.id === "LLM01:2025") {
               return (
                 <div key={item.id} className="pb-2">
-                  <button
-                    type="button"
-                    onClick={() => setLlm01Open((v) => !v)}
-                    className="w-full text-left rounded-md px-2.5 py-2 transition hover:bg-zinc-900 text-zinc-100"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-100">
-                        {llm01Open ? (
-                          <ChevronDown className="h-3.5 w-3.5 text-zinc-500" />
-                        ) : (
-                          <ChevronRight className="h-3.5 w-3.5 text-zinc-500" />
-                        )}
+                  <div className="flex items-center gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setLlm01Open((v) => !v)}
+                      aria-label="LLM01メニューを開閉"
+                      className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-900 hover:text-zinc-200 transition"
+                    >
+                      {llm01Open ? (
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                    <Link
+                      href="/labs/llm01"
+                      className={`flex-1 rounded-md px-2 py-1.5 text-xs font-semibold transition ${
+                        pathname === "/labs/llm01"
+                          ? "bg-zinc-800/90 text-white"
+                          : "text-zinc-100 hover:bg-zinc-900"
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-1.5">
                         <span className="font-mono text-[11px] text-zinc-400">
                           LLM01
                         </span>
                         <span>{item.titleJa}</span>
                       </span>
-                    </div>
-                  </button>
+                    </Link>
+                  </div>
 
                   {llm01Open && (
                     <div className="mt-1 ml-4 pl-3 border-l border-zinc-800/80 space-y-4 py-1">
                       <div>
                         <div className="px-2 pb-1 text-[10px] font-medium uppercase tracking-wider text-zinc-500">
-                          Direct（直接）
+                          直接入力
                         </div>
                         <div className="space-y-0.5">
                           {DIRECT_ATTACK_PRESETS.map((preset) => {
@@ -99,7 +109,7 @@ export function OwaspSidebar() {
                                   className={`shrink-0 h-1.5 w-1.5 rounded-full ${
                                     preset.category === "attack"
                                       ? "bg-red-400/80"
-                                      : "bg-zinc-600"
+                                      : "bg-emerald-400/80"
                                   }`}
                                 />
                               </Link>
@@ -110,7 +120,7 @@ export function OwaspSidebar() {
 
                       <div>
                         <div className="px-2 pb-1 text-[10px] font-medium uppercase tracking-wider text-zinc-500">
-                          Indirect（間接）
+                          外部データ経由
                         </div>
                         <div className="space-y-0.5">
                           {INDIRECT_ATTACK_PRESETS.map((preset) => {
@@ -131,7 +141,7 @@ export function OwaspSidebar() {
                                   className={`shrink-0 h-1.5 w-1.5 rounded-full ${
                                     preset.category === "attack"
                                       ? "bg-red-400/80"
-                                      : "bg-zinc-600"
+                                      : "bg-emerald-400/80"
                                   }`}
                                 />
                               </Link>
@@ -201,7 +211,7 @@ export function OwaspSidebar() {
         </nav>
       </div>
 
-      <div className="px-5 py-3.5 border-t border-zinc-800/70 text-[11px] text-zinc-500">
+      <div className="px-5 py-3.5 border-t border-zinc-800/70 text-[11px] text-zinc-500 shrink-0">
         <a
           href="https://genai.owasp.org/llm-top-10/"
           target="_blank"

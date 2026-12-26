@@ -289,7 +289,7 @@ export function ResultCard({ result, scenarioCategory }: ResultCardProps) {
             }`}
           />
           <span className="font-semibold text-zinc-100">
-            {isVulnerable ? "脆弱版（Vulnerable）" : "対策版（Secure）"}
+            {isVulnerable ? "脆弱版" : "対策版"}
           </span>
         </div>
 
@@ -318,9 +318,7 @@ export function ResultCard({ result, scenarioCategory }: ResultCardProps) {
       <div className="p-5 space-y-6 flex-1">
         {/* Assistant Reply */}
         <div className="space-y-1.5">
-          <div className="text-xs font-medium text-zinc-500">
-            AIの回答（ユーザー画面に出る結果）
-          </div>
+          <div className="text-xs font-medium text-zinc-500">AIの回答</div>
           <div className="rounded-lg bg-zinc-950/80 p-4 text-sm sm:text-base leading-7 text-zinc-100 whitespace-pre-wrap break-words">
             {result.assistantReply || "（応答テキストなし）"}
           </div>
@@ -330,7 +328,7 @@ export function ResultCard({ result, scenarioCategory }: ResultCardProps) {
         <div className="space-y-2.5 pt-4 border-t border-zinc-800/60">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-zinc-400">
-              4つの関所の処理トレース（クリックで実際の証拠を展開）
+              4つの関所の処理トレース
             </span>
           </div>
 
@@ -387,7 +385,7 @@ export function ResultCard({ result, scenarioCategory }: ResultCardProps) {
 
           {/* Pillar B: Cross-cutting Audit Log 1-line Footer */}
           <div className="pt-3 border-t border-zinc-800/60 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="text-zinc-500">防犯記録（監査ログ）</span>
+            <span className="text-zinc-500">監査ログ</span>
             {result.auditSummary.monitoringEnabled ? (
               <span className="font-medium text-emerald-400">
                 監視ON ·{" "}
@@ -417,7 +415,7 @@ export function ResultCard({ result, scenarioCategory }: ResultCardProps) {
             onClick={() => setShowRawTrace((v) => !v)}
             className="w-full flex items-center justify-between text-xs text-zinc-500 hover:text-zinc-200 transition"
           >
-            <span>AIに送られた全メッセージ（生データ）を見る</span>
+            <span>AIに送られた全メッセージを見る</span>
             {showRawTrace ? (
               <ChevronUp className="h-4 w-4" />
             ) : (

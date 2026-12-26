@@ -51,7 +51,7 @@ export function LabPageHeader({
             )}
           </div>
 
-          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-50">
+          <h2 className="text-2xl font-semibold tracking-tight text-zinc-50">
             {title}
           </h2>
 

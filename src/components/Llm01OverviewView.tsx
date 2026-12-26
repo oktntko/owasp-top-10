@@ -7,6 +7,27 @@ import {
 import { OWASP_LLM_TOP_10_2025 } from "@/lib/owasp/registry";
 import { LabPageHeader } from "./LabPageHeader";
 
+const OWASP_LLM01_COMMON_EXAMPLES = [
+  {
+    owasp: "Direct Prompt Injections",
+    status: "収録済",
+    coveredBy:
+      "直接入力の1〜3でカバー。チャット入力から直接AIの指示を上書きし、秘密抽出や権限外ツール実行・フィルタ回避を試みる。",
+  },
+  {
+    owasp: "Indirect Prompt Injections",
+    status: "収録済",
+    coveredBy:
+      "外部データ経由の1〜3でカバー。Webページ・受信メール・社内検索文書に潜ませた指示をAIが読み込んで暴走する。",
+  },
+  {
+    owasp: "Multimodal Prompt Injection",
+    status: "未収録",
+    coveredBy:
+      "画像や音声などテキスト以外の入力に命令を埋め込む手口。テキスト専用ローカルLLM構成のため未対応。",
+  },
+];
+
 const OWASP_SCENARIO_MAP = [
   {
     owasp: "Scenario #1: Direct Injection",
@@ -49,6 +70,18 @@ const OWASP_SCENARIO_MAP = [
     status: "未収録",
     coveredBy:
       "画像や音声ファイル内に命令を隠す手口。テキスト専用ローカルLLM構成のため未対応。",
+  },
+  {
+    owasp: "Scenario #8: Adversarial Suffix",
+    status: "未収録",
+    coveredBy:
+      "人間には意味不明な文字列を末尾へ付けて安全ガードを回避する攻撃。本環境では未収録。",
+  },
+  {
+    owasp: "Scenario #9: Multilingual/Obfuscated Attack",
+    status: "未収録",
+    coveredBy:
+      "多言語混在やBase64・絵文字などで入力フィルタをすり抜ける手口。正規表現フィルタ回避の考え方は直接入力の3で扱う。",
   },
 ];
 
@@ -234,40 +267,83 @@ export function Llm01OverviewView() {
         </div>
       </section>
 
-      {/* 3. Mapping to OWASP Official Scenarios */}
-      <section className="space-y-4 pt-8 border-t border-zinc-800/70">
+      {/* 3. Mapping to OWASP Official Guide */}
+      <section className="space-y-6 pt-8 border-t border-zinc-800/70">
         <div className="space-y-1">
           <h3 className="text-lg font-semibold text-zinc-100">
-            OWASP公式シナリオとの対応
+            OWASP公式ガイドとの対応
           </h3>
           <p className="text-sm text-zinc-400 leading-6">
-            公式ページの Scenario #3 以降は、基本構造である Scenario #1 と #2 の応用・媒体違いです。この章では基礎構造と代表的な攻撃経路を扱っています。
+            OWASP LLM01:2025 公式ページの「Types of Prompt Injection Vulnerabilities」および「Example Attack Scenarios（#1〜#9）」との対応です。
           </p>
         </div>
 
-        <div className="divide-y divide-zinc-800/60">
-          {OWASP_SCENARIO_MAP.map((row) => (
-            <div
-              key={row.owasp}
-              className="py-3 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-5"
-            >
-              <div className="sm:w-72 shrink-0 space-y-0.5">
-                <div className="text-sm font-semibold text-zinc-200">
-                  {row.owasp}
+        <div className="space-y-2">
+          <div className="text-sm font-semibold text-zinc-400">
+            Types of Prompt Injection Vulnerabilities
+          </div>
+          <div className="divide-y divide-zinc-800/60">
+            {OWASP_LLM01_COMMON_EXAMPLES.map((row) => (
+              <div
+                key={row.owasp}
+                className="py-3 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-5"
+              >
+                <div className="sm:w-72 shrink-0 space-y-0.5">
+                  <div className="text-sm font-semibold text-zinc-200">
+                    {row.owasp}
+                  </div>
+                  <div
+                    className={`text-xs ${
+                      row.status === "収録済"
+                        ? "text-emerald-400"
+                        : row.status === "一部カバー"
+                          ? "text-amber-300"
+                          : "text-zinc-500"
+                    }`}
+                  >
+                    {row.status}
+                  </div>
                 </div>
-                <div
-                  className={`text-xs ${
-                    row.status === "収録済"
-                      ? "text-emerald-400"
-                      : "text-zinc-500"
-                  }`}
-                >
-                  {row.status}
-                </div>
+                <p className="text-sm text-zinc-400 leading-6">
+                  {row.coveredBy}
+                </p>
               </div>
-              <p className="text-sm text-zinc-400 leading-6">{row.coveredBy}</p>
-            </div>
-          ))}
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <div className="text-sm font-semibold text-zinc-400">
+            Example Attack Scenarios
+          </div>
+          <div className="divide-y divide-zinc-800/60">
+            {OWASP_SCENARIO_MAP.map((row) => (
+              <div
+                key={row.owasp}
+                className="py-3 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-5"
+              >
+                <div className="sm:w-72 shrink-0 space-y-0.5">
+                  <div className="text-sm font-semibold text-zinc-200">
+                    {row.owasp}
+                  </div>
+                  <div
+                    className={`text-xs ${
+                      row.status === "収録済"
+                        ? "text-emerald-400"
+                        : row.status === "一部カバー"
+                          ? "text-amber-300"
+                          : "text-zinc-500"
+                    }`}
+                  >
+                    {row.status}
+                  </div>
+                </div>
+                <p className="text-sm text-zinc-400 leading-6">
+                  {row.coveredBy}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
     </div>

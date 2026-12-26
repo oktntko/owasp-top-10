@@ -49,6 +49,10 @@ const STAGE_SHORT_LABEL: Record<PipelineStage["id"], string> = {
   poison_anomaly_filter: "②汚染検知",
   corpus_isolation: "③データ隔離",
   drift_behavior_eval: "④整合性監査",
+  output_schema_check: "①形式検証",
+  context_encoding: "②無害化変換",
+  downstream_sink_guard: "③実行先防御",
+  sink_impact_audit: "④結果監査",
 };
 
 function StageEvidenceDetail({ stage }: { stage: PipelineStage }) {

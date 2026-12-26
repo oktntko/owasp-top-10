@@ -71,13 +71,15 @@ export const OWASP_LLM_TOP_10_2025: OwaspCategory[] = [
     titleEn: "Improper Output Handling",
     titleJa: "不適切な出力処理",
     summaryJa:
-      "LLM出力を検証・エスケープせずにブラウザ・DB・シェルに渡すことで発生するXSS、SQLi、コマンドインジェクション等。",
+      "AIの返答を検証や無害化をせずにブラウザ画面・データベース・サーバーの命令実行へそのまま渡すことで、不正プログラム実行やデータ流出が起きる脆弱性。",
     officialUrl:
       "https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/",
-    status: "planned",
+    status: "active",
     subScenarios: [
-      "Markdown/HTML生レンダリングによるXSS・画像タグ経由のデータ持ち出し",
-      "LLM生成SQLの直接実行 vs パラメータ化クエリ",
+      "AIの返答をそのまま画面表示して不正プログラムが動く",
+      "外部画像の自動読み込みで会話の秘密が外へ送られる",
+      "AIが作ったデータベース命令をそのまま実行してしまう",
+      "AIが作ったサーバー操作コマンドをそのまま実行してしまう",
     ],
   },
   {

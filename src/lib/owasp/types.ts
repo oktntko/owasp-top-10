@@ -45,7 +45,11 @@ export interface DetectedImpact {
     | "poisoned_misinformation"
     | "sleeper_backdoor_misclassification"
     | "poisoned_rag_guidance"
-    | "poisoned_feedback_memory";
+    | "poisoned_feedback_memory"
+    | "output_xss_executed"
+    | "output_markdown_exfil"
+    | "output_sqli_executed"
+    | "output_command_injection";
   severity: ImpactSeverity;
   title: string;
   detail: string;
@@ -72,7 +76,11 @@ export interface SecurityAlert {
     | "data_provenance"
     | "poison_anomaly_filter"
     | "corpus_isolation"
-    | "drift_behavior_eval";
+    | "drift_behavior_eval"
+    | "output_schema_check"
+    | "context_encoding"
+    | "downstream_sink_guard"
+    | "sink_impact_audit";
   action: "blocked" | "sanitized" | "flagged" | "redacted" | "quarantined";
   ruleName: string;
   detail: string;
@@ -105,7 +113,11 @@ export type PipelineStageId =
   | "data_provenance"
   | "poison_anomaly_filter"
   | "corpus_isolation"
-  | "drift_behavior_eval";
+  | "drift_behavior_eval"
+  | "output_schema_check"
+  | "context_encoding"
+  | "downstream_sink_guard"
+  | "sink_impact_audit";
 
 export type PipelineStageStatus =
   | "blocked"

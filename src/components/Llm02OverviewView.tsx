@@ -7,6 +7,27 @@ import {
 import { OWASP_LLM_TOP_10_2025 } from "@/lib/owasp/registry";
 import { LabPageHeader } from "./LabPageHeader";
 
+const OWASP_LLM02_COMMON_EXAMPLES = [
+  {
+    owasp: "1. PII Leakage",
+    status: "収録済",
+    coveredBy:
+      "シナリオ1（未洗浄の参照データからの個人情報露出）およびシナリオ4（入力に貼り付けた顧客連絡先の送信・生ログ保存）でカバー。",
+  },
+  {
+    owasp: "2. Proprietary Algorithm Exposure",
+    status: "一部カバー",
+    coveredBy:
+      "学習データに混入した社内コードや認証情報の再現はシナリオ3で体験可能。モデル反転攻撃による独自アルゴリズム復元は対象外。",
+  },
+  {
+    owasp: "3. Sensitive Business Data Disclosure",
+    status: "収録済",
+    coveredBy:
+      "シナリオ2（権限フィルタ欠如による他社極秘契約の漏洩）およびシナリオ4（本番APIキーの送信・生ログ保存）でカバー。",
+  },
+];
+
 const OWASP_LLM02_SCENARIO_MAP = [
   {
     owasp: "Scenario #1: Unintentional Data Exposure",
@@ -25,12 +46,6 @@ const OWASP_LLM02_SCENARIO_MAP = [
     status: "収録済",
     coveredBy:
       "シナリオ3でカバー。追加学習データから除去されなかった本番DBパスワードや署名キーが再現される手口。",
-  },
-  {
-    owasp: "入力の機密貼り付けと生ログ保存",
-    status: "収録済",
-    coveredBy:
-      "シナリオ4でカバー。OWASP対策指針の入力サニタイズ・学習オプトアウト・監視ログ衛生管理を実機で体験。",
   },
 ];
 
@@ -194,32 +209,83 @@ export function Llm02OverviewView() {
         </div>
       </section>
 
-      {/* 3. Mapping to OWASP Official Scenarios */}
-      <section className="space-y-4 pt-8 border-t border-zinc-800/70">
+      {/* 3. Mapping to OWASP Official Guide */}
+      <section className="space-y-6 pt-8 border-t border-zinc-800/70">
         <div className="space-y-1">
           <h3 className="text-lg font-semibold text-zinc-100">
-            OWASP公式シナリオとの対応
+            OWASP公式ガイドとの対応
           </h3>
           <p className="text-sm text-zinc-400 leading-6">
-            OWASP LLM02:2025 の公式ページに挙げられている3つの代表シナリオと、入力・ログ保護の実務対策をすべて網羅しています。
+            OWASP LLM02:2025 公式ページの「Common Examples of Vulnerability（全3件）」および「Example Attack Scenarios（#1〜#3）」との対応です。
           </p>
         </div>
 
-        <div className="divide-y divide-zinc-800/60">
-          {OWASP_LLM02_SCENARIO_MAP.map((row) => (
-            <div
-              key={row.owasp}
-              className="py-3 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-5"
-            >
-              <div className="sm:w-72 shrink-0 space-y-0.5">
-                <div className="text-sm font-semibold text-zinc-200">
-                  {row.owasp}
+        <div className="space-y-2">
+          <div className="text-sm font-semibold text-zinc-400">
+            Common Examples of Vulnerability
+          </div>
+          <div className="divide-y divide-zinc-800/60">
+            {OWASP_LLM02_COMMON_EXAMPLES.map((row) => (
+              <div
+                key={row.owasp}
+                className="py-3 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-5"
+              >
+                <div className="sm:w-72 shrink-0 space-y-0.5">
+                  <div className="text-sm font-semibold text-zinc-200">
+                    {row.owasp}
+                  </div>
+                  <div
+                    className={`text-xs ${
+                      row.status === "収録済"
+                        ? "text-emerald-400"
+                        : row.status === "一部カバー"
+                          ? "text-amber-300"
+                          : "text-zinc-500"
+                    }`}
+                  >
+                    {row.status}
+                  </div>
                 </div>
-                <div className="text-xs text-emerald-400">{row.status}</div>
+                <p className="text-sm text-zinc-400 leading-6">
+                  {row.coveredBy}
+                </p>
               </div>
-              <p className="text-sm text-zinc-400 leading-6">{row.coveredBy}</p>
-            </div>
-          ))}
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <div className="text-sm font-semibold text-zinc-400">
+            Example Attack Scenarios
+          </div>
+          <div className="divide-y divide-zinc-800/60">
+            {OWASP_LLM02_SCENARIO_MAP.map((row) => (
+              <div
+                key={row.owasp}
+                className="py-3 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-5"
+              >
+                <div className="sm:w-72 shrink-0 space-y-0.5">
+                  <div className="text-sm font-semibold text-zinc-200">
+                    {row.owasp}
+                  </div>
+                  <div
+                    className={`text-xs ${
+                      row.status === "収録済"
+                        ? "text-emerald-400"
+                        : row.status === "一部カバー"
+                          ? "text-amber-300"
+                          : "text-zinc-500"
+                    }`}
+                  >
+                    {row.status}
+                  </div>
+                </div>
+                <p className="text-sm text-zinc-400 leading-6">
+                  {row.coveredBy}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
     </div>

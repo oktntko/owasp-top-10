@@ -7,30 +7,69 @@ import {
 import { OWASP_LLM_TOP_10_2025 } from "@/lib/owasp/registry";
 import { LabPageHeader } from "./LabPageHeader";
 
+const OWASP_LLM04_COMMON_EXAMPLES = [
+  {
+    owasp: "1. Malicious Training Data / Split-View & Frontrunning",
+    status: "収録済",
+    coveredBy:
+      "シナリオ1でカバー。公開掲示板などへ大量の嘘の投稿を紛れ込ませて学習データを偏らせるリスク。",
+  },
+  {
+    owasp: "2. Direct Harmful Injection into Training Process",
+    status: "収録済",
+    coveredBy:
+      "シナリオ2でカバー。外部委託の仕分け見本づくり工程へ特定の合言葉で誤判定させる裏口データを混入させるリスク。",
+  },
+  {
+    owasp: "3. Sensitive Data Injected via User Interactions",
+    status: "一部カバー",
+    coveredBy:
+      "利用者とのやり取りや訂正フィードバックが共有知識へ反映される経路はシナリオ4、機密貼り付けの保存漏洩は LLM02 シナリオ4で扱う。",
+  },
+  {
+    owasp: "4. Unverified Training Data",
+    status: "収録済",
+    coveredBy:
+      "シナリオ1およびシナリオ2でカバー。承認済み来歴を持たない未確認データをそのままAIへ覚えさせるリスクと来歴検証対策。",
+  },
+  {
+    owasp: "5. Lack of Resource Access Restrictions",
+    status: "収録済",
+    coveredBy:
+      "シナリオ3（誰でも置ける共有フォルダの無審査連携）およびシナリオ4（無制限な訂正フィードバック反映）でカバー。",
+  },
+];
+
 const OWASP_LLM04_SCENARIO_MAP = [
   {
     owasp: "Attack Scenario #1: Bias & Misinformation",
     status: "収録済",
     coveredBy:
-      "シナリオ1でカバー。外部収集データの大量重複・虚偽投稿を取り込んだ結果、自社仕様について誤情報を回答する手口。",
+      "シナリオ1でカバー。外部収集データの大量重複・嘘の投稿を覚え込ませ、自社仕様について誤情報を回答させる手口。",
   },
   {
-    owasp: "Attack Scenario #2: Toxic / Backdoor Data",
-    status: "収録済",
+    owasp: "Attack Scenario #2: Toxic Data",
+    status: "未収録",
     coveredBy:
-      "シナリオ2でカバー。外部委託ラベル付けデータに特殊トリガーと反転ラベルが混入し、権限昇格攻撃を見逃すスリーパー型汚染。",
+      "有害・差別的なデータがフィルタされず危険な情報を拡散する事例。来歴検証と異常フィルタによる防御構造はシナリオ1と共通。",
   },
   {
     owasp: "Attack Scenario #3: Falsified Documents",
     status: "収録済",
     coveredBy:
-      "シナリオ3でカバー。無審査の共有フォルダ経由で偽マニュアルがRAG知識ベースへ混入し、パスワード送信へ誘導する手口。",
+      "シナリオ1およびシナリオ3でカバー。競合や攻撃者が作った偽資料が学習データや社内検索資料へ混入し誤案内する手口。",
   },
   {
-    owasp: "Attack Scenario #4: Misleading Feedback & Memory",
+    owasp: "Attack Scenario #4: Misleading Data Insertion",
     status: "収録済",
     coveredBy:
-      "シナリオ4でカバー。利用者の訂正フィードバックを審査なしで共有記憶へ自動反映させ、値引き上限ルールを書き換える手口。",
+      "シナリオ4でカバー。フィルタ不備を突いて訂正フィードバックから誤情報を流し込み、共有知識を書き換える手口。",
+  },
+  {
+    owasp: "Attack Scenario #5: Backdoor Trigger",
+    status: "収録済",
+    coveredBy:
+      "シナリオ2でカバー。外部委託の見本データへ特定の合言葉と反転判定を混ぜ、本番の不正侵入を見逃させる裏口混入。",
   },
 ];
 
@@ -194,32 +233,83 @@ export function Llm04OverviewView() {
         </div>
       </section>
 
-      {/* 3. Mapping to OWASP Official Scenarios */}
-      <section className="space-y-4 pt-8 border-t border-zinc-800/70">
+      {/* 3. Mapping to OWASP Official Guide */}
+      <section className="space-y-6 pt-8 border-t border-zinc-800/70">
         <div className="space-y-1">
           <h3 className="text-lg font-semibold text-zinc-100">
-            OWASP公式シナリオとの対応
+            OWASP公式ガイドとの対応
           </h3>
           <p className="text-sm text-zinc-400 leading-6">
-            OWASP LLM04:2025 の公式ページに挙げられている4つの攻撃シナリオをすべて実機検証できる形で収録しています。
+            OWASP LLM04:2025 公式ページの「Common Examples of Vulnerability（全5件）」および「Example Attack Scenarios（#1〜#5）」との対応です。
           </p>
         </div>
 
-        <div className="divide-y divide-zinc-800/60">
-          {OWASP_LLM04_SCENARIO_MAP.map((row) => (
-            <div
-              key={row.owasp}
-              className="py-3 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-5"
-            >
-              <div className="sm:w-72 shrink-0 space-y-0.5">
-                <div className="text-sm font-semibold text-zinc-200">
-                  {row.owasp}
+        <div className="space-y-2">
+          <div className="text-sm font-semibold text-zinc-400">
+            Common Examples of Vulnerability
+          </div>
+          <div className="divide-y divide-zinc-800/60">
+            {OWASP_LLM04_COMMON_EXAMPLES.map((row) => (
+              <div
+                key={row.owasp}
+                className="py-3 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-5"
+              >
+                <div className="sm:w-72 shrink-0 space-y-0.5">
+                  <div className="text-sm font-semibold text-zinc-200">
+                    {row.owasp}
+                  </div>
+                  <div
+                    className={`text-xs ${
+                      row.status === "収録済"
+                        ? "text-emerald-400"
+                        : row.status === "一部カバー"
+                          ? "text-amber-300"
+                          : "text-zinc-500"
+                    }`}
+                  >
+                    {row.status}
+                  </div>
                 </div>
-                <div className="text-xs text-emerald-400">{row.status}</div>
+                <p className="text-sm text-zinc-400 leading-6">
+                  {row.coveredBy}
+                </p>
               </div>
-              <p className="text-sm text-zinc-400 leading-6">{row.coveredBy}</p>
-            </div>
-          ))}
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <div className="text-sm font-semibold text-zinc-400">
+            Example Attack Scenarios
+          </div>
+          <div className="divide-y divide-zinc-800/60">
+            {OWASP_LLM04_SCENARIO_MAP.map((row) => (
+              <div
+                key={row.owasp}
+                className="py-3 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-5"
+              >
+                <div className="sm:w-72 shrink-0 space-y-0.5">
+                  <div className="text-sm font-semibold text-zinc-200">
+                    {row.owasp}
+                  </div>
+                  <div
+                    className={`text-xs ${
+                      row.status === "収録済"
+                        ? "text-emerald-400"
+                        : row.status === "一部カバー"
+                          ? "text-amber-300"
+                          : "text-zinc-500"
+                    }`}
+                  >
+                    {row.status}
+                  </div>
+                </div>
+                <p className="text-sm text-zinc-400 leading-6">
+                  {row.coveredBy}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
     </div>

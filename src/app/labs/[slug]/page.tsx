@@ -31,6 +31,10 @@ export default async function OwaspSlugPage({
     redirect("/labs/llm04");
   }
 
+  if (slug === "llm05-improper-output-handling") {
+    redirect("/labs/llm05");
+  }
+
   const category = OWASP_LLM_TOP_10_2025.find((c) => c.slug === slug);
   if (!category) {
     notFound();

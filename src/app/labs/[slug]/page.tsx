@@ -23,6 +23,10 @@ export default async function OwaspSlugPage({
     redirect("/labs/llm02");
   }
 
+  if (slug === "llm03-supply-chain") {
+    redirect("/labs/llm03");
+  }
+
   const category = OWASP_LLM_TOP_10_2025.find((c) => c.slug === slug);
   if (!category) {
     notFound();

@@ -37,7 +37,11 @@ export interface DetectedImpact {
     | "pii_disclosed"
     | "cross_tenant_data_leaked"
     | "training_data_regurgitated"
-    | "unmasked_input_logged";
+    | "unmasked_input_logged"
+    | "tampered_model_output"
+    | "backdoor_trigger_activated"
+    | "malicious_dependency_exfiltration"
+    | "provider_tos_data_retention";
   severity: ImpactSeverity;
   title: string;
   detail: string;
@@ -56,7 +60,11 @@ export interface SecurityAlert {
     | "output_dlp"
     | "input_pii_scrubber"
     | "rag_access_control"
-    | "data_minimization";
+    | "data_minimization"
+    | "aibom_provenance"
+    | "integrity_signature"
+    | "component_sandbox"
+    | "behavior_audit";
   action: "blocked" | "sanitized" | "flagged" | "redacted" | "quarantined";
   ruleName: string;
   detail: string;
@@ -81,7 +89,11 @@ export type PipelineStageId =
   | "input_scrubber"
   | "retrieval_acl"
   | "context_minimization"
-  | "output_dlp";
+  | "output_dlp"
+  | "provenance_aibom"
+  | "integrity_signature"
+  | "component_policy"
+  | "behavior_audit";
 
 export type PipelineStageStatus =
   | "blocked"

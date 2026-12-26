@@ -41,6 +41,10 @@ const STAGE_SHORT_LABEL: Record<PipelineStage["id"], string> = {
   retrieval_acl: "②検索権限",
   context_minimization: "③データ最小化",
   output_dlp: "④出力マスク",
+  provenance_aibom: "①AIBOM照合",
+  integrity_signature: "②署名検証",
+  component_policy: "③隔離制御",
+  behavior_audit: "④挙動監査",
 };
 
 function StageEvidenceDetail({ stage }: { stage: PipelineStage }) {

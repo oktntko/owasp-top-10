@@ -38,12 +38,14 @@ export const OWASP_LLM_TOP_10_2025: OwaspCategory[] = [
     titleEn: "Supply Chain",
     titleJa: "サプライチェーンの脆弱性",
     summaryJa:
-      "改ざんされた事前学習モデル、悪意あるLoRA/プラグイン、脆弱な依存ライブラリ経由での侵害リスク。",
+      "改ざんされた事前学習モデル、未検証のLoRAアダプター、悪意あるプラグイン・依存パッケージ、外部AIプロバイダの規約変更などを通じてシステムが侵害されるリスク。",
     officialUrl: "https://genai.owasp.org/llmrisk/llm032025-supply-chain/",
-    status: "planned",
+    status: "active",
     subScenarios: [
-      "未検証モデルハッシュ/出所不明モデルの読み込み検証",
-      "AIBOM・署名検証と許可リスト運用",
+      "改ざんされた事前学習モデルの読み込み",
+      "外部LoRAアダプター経由のバックドア混入",
+      "悪意あるプラグイン・依存パッケージの導入",
+      "外部AIプロバイダの規約変更によるデータ二次利用",
     ],
   },
   {

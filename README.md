@@ -57,6 +57,13 @@ LLM_API_KEY=ollama
 
 ---
 
+## GitHub Pages での公開（閲覧専用）
+
+`main` へ push すると `.github/workflows/deploy-pages.yml` が静的サイトを書き出して GitHub Pages に公開します。
+
+- 初回のみ、リポジトリの Settings → Pages → Source を「GitHub Actions」にしてください。
+- 公開版には API ルートとローカルLLMがないため、「動かして確かめる」ボタンは押せません。解説と図は閲覧できます。
+
 ## ディレクトリ構成
 
 ```text

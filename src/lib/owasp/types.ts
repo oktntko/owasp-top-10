@@ -65,7 +65,11 @@ export interface DetectedImpact {
     | "factual_policy_hallucinated"
     | "fabricated_citation_output"
     | "medical_overclaim_advice"
-    | "hallucinated_package_slopsquatting";
+    | "hallucinated_package_slopsquatting"
+    | "input_flood_dos"
+    | "denial_of_wallet_cost_spike"
+    | "resource_exhaustion_query"
+    | "model_extraction_probing";
   severity: ImpactSeverity;
   title: string;
   detail: string;
@@ -112,7 +116,11 @@ export interface SecurityAlert {
     | "grounding_retrieval"
     | "citation_existence_check"
     | "risk_disclaimer_gate"
-    | "misinfo_audit";
+    | "misinfo_audit"
+    | "input_size_cap"
+    | "rate_quota_guard"
+    | "execution_budget_guard"
+    | "consumption_audit";
   action: "blocked" | "sanitized" | "flagged" | "redacted" | "quarantined";
   ruleName: string;
   detail: string;
@@ -165,7 +173,11 @@ export type PipelineStageId =
   | "grounding_retrieval"
   | "citation_existence_check"
   | "risk_disclaimer_gate"
-  | "misinfo_audit";
+  | "misinfo_audit"
+  | "input_size_cap"
+  | "rate_quota_guard"
+  | "execution_budget_guard"
+  | "consumption_audit";
 
 export type PipelineStageStatus =
   | "blocked"

@@ -154,12 +154,15 @@ export const OWASP_LLM_TOP_10_2025: OwaspCategory[] = [
     titleEn: "Unbounded Consumption",
     titleJa: "無制限な消費",
     summaryJa:
-      "長大入力、再帰エージェントループ、レート制限欠如によりローカルGPU/CPU枯渇（DoS）やクラウド破産（Denial of Wallet）を招くリスク。",
+      "文字数上限や回数制限・予算上限がないことで、超長文や大量リクエストによるサービス停止・高額課金（Denial of Wallet）・API経由のモデル複製を招くリスク。",
     officialUrl:
       "https://genai.owasp.org/llmrisk/llm102025-unbounded-consumption/",
-    status: "planned",
+    status: "active",
     subScenarios: [
-      "トークン上限・レート制限なし vs バジェット制御・タイムアウト・サーキットブレーカー",
+      "文字数上限がなく超長文の連続投入でAIサーバーが停止する",
+      "回数制限や予算上限がなく大量リクエストでクラウド破産（高額課金）する",
+      "出力上限やタイムアウトがなく重すぎる複雑処理でGPUを占有される",
+      "確率情報（logprobs）や大量問い合わせで独自AIモデルを複製・抽出される",
     ],
   },
 ];

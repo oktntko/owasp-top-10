@@ -51,6 +51,10 @@ export default async function OwaspSlugPage({
     redirect("/labs/llm09");
   }
 
+  if (slug === "llm10-unbounded-consumption") {
+    redirect("/labs/llm10");
+  }
+
   const category = OWASP_LLM_TOP_10_2025.find((c) => c.slug === slug);
   if (!category) {
     notFound();

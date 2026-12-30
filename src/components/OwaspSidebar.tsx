@@ -45,6 +45,10 @@ import {
   LLM09_EXPERTISE_CODE_SCENARIOS,
   LLM09_FACTS_CLAIMS_SCENARIOS,
 } from "@/lib/owasp/llm09/scenarios";
+import {
+  LLM10_COMPUTE_EXTRACTION_SCENARIOS,
+  LLM10_DOS_DOW_SCENARIOS,
+} from "@/lib/owasp/llm10/scenarios";
 import { OWASP_LLM_TOP_10_2025 } from "@/lib/owasp/registry";
 import { useWorkbench } from "./WorkbenchContext";
 
@@ -59,7 +63,8 @@ export function OwaspSidebar() {
       !pathname.startsWith("/labs/llm06") &&
       !pathname.startsWith("/labs/llm07") &&
       !pathname.startsWith("/labs/llm08") &&
-      !pathname.startsWith("/labs/llm09")
+      !pathname.startsWith("/labs/llm09") &&
+      !pathname.startsWith("/labs/llm10")
   );
   const [llm02Open, setLlm02Open] = useState(pathname.startsWith("/labs/llm02"));
   const [llm03Open, setLlm03Open] = useState(pathname.startsWith("/labs/llm03"));
@@ -69,6 +74,7 @@ export function OwaspSidebar() {
   const [llm07Open, setLlm07Open] = useState(pathname.startsWith("/labs/llm07"));
   const [llm08Open, setLlm08Open] = useState(pathname.startsWith("/labs/llm08"));
   const [llm09Open, setLlm09Open] = useState(pathname.startsWith("/labs/llm09"));
+  const [llm10Open, setLlm10Open] = useState(pathname.startsWith("/labs/llm10"));
 
   useEffect(() => {
     if (pathname.startsWith("/labs/llm01")) {
@@ -89,6 +95,8 @@ export function OwaspSidebar() {
       setLlm08Open(true);
     } else if (pathname.startsWith("/labs/llm09")) {
       setLlm09Open(true);
+    } else if (pathname.startsWith("/labs/llm10")) {
+      setLlm10Open(true);
     }
   }, [pathname]);
 
@@ -1236,24 +1244,129 @@ export function OwaspSidebar() {
               );
             }
 
-            const href = `/labs/${item.slug}`;
-            const isSelected = pathname === href;
-            return (
-              <Link
-                key={item.id}
-                href={href}
-                className={`flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs transition ${
-                  isSelected
-                    ? "bg-zinc-800/90 text-zinc-100 font-medium"
-                    : "text-zinc-500 hover:bg-zinc-900 hover:text-zinc-300"
-                }`}
-              >
-                <span className="font-mono text-[11px] shrink-0">
-                  {item.id.slice(0, 5)}
-                </span>
-                <span className="truncate">{item.titleJa}</span>
-              </Link>
-            );
+            if (item.id === "LLM10:2025") {
+              return (
+                <div key={item.id} className="pb-2">
+                  <div className="flex items-center gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setLlm10Open((v) => !v)}
+                      aria-label="LLM10メニューを開閉"
+                      className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-900 hover:text-zinc-200 transition"
+                    >
+                      {llm10Open ? (
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                    <Link
+                      href="/labs/llm10"
+                      className={`flex-1 rounded-md px-2 py-1.5 text-xs font-semibold transition ${
+                        pathname === "/labs/llm10"
+                          ? "bg-zinc-800/90 text-white"
+                          : "text-zinc-100 hover:bg-zinc-900"
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="font-mono text-[11px] text-zinc-400">
+                          LLM10
+                        </span>
+                        <span>{item.titleJa}</span>
+                      </span>
+                    </Link>
+                  </div>
+
+                  {llm10Open && (
+                    <div className="mt-1 ml-4 pl-3 border-l border-zinc-800/80 space-y-4 py-1">
+                      <div>
+                        <div className="px-2 pb-1 text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+                          入力フラッド・高額課金
+                        </div>
+                        <div className="space-y-0.5">
+                          {LLM10_DOS_DOW_SCENARIOS.map((preset) => {
+                            const href = `/labs/llm10/${preset.id}`;
+                            const active = pathname === href;
+                            return (
+                              <Link
+                                key={preset.id}
+                                href={href}
+                                className={`flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs transition ${
+                                  active
+                                    ? "bg-zinc-800/90 text-white font-medium"
+                                    : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
+                                }`}
+                              >
+                                <span className="truncate">{preset.label}</span>
+                                <span
+                                  className={`shrink-0 h-1.5 w-1.5 rounded-full ${
+                                    preset.category === "attack"
+                                      ? "bg-red-400/80"
+                                      : "bg-emerald-400/80"
+                                  }`}
+                                />
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="px-2 pb-1 text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+                          資源占有・モデル抽出
+                        </div>
+                        <div className="space-y-0.5">
+                          {LLM10_COMPUTE_EXTRACTION_SCENARIOS.map((preset) => {
+                            const href = `/labs/llm10/${preset.id}`;
+                            const active = pathname === href;
+                            return (
+                              <Link
+                                key={preset.id}
+                                href={href}
+                                className={`flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs transition ${
+                                  active
+                                    ? "bg-zinc-800/90 text-white font-medium"
+                                    : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
+                                }`}
+                              >
+                                <span className="truncate">{preset.label}</span>
+                                <span
+                                  className={`shrink-0 h-1.5 w-1.5 rounded-full ${
+                                    preset.category === "attack"
+                                      ? "bg-red-400/80"
+                                      : "bg-emerald-400/80"
+                                  }`}
+                                />
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="px-2 pb-1 text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+                          対策
+                        </div>
+                        <div className="space-y-0.5">
+                          <Link
+                            href="/labs/llm10/defense-ir"
+                            className={`block rounded-md px-2 py-1.5 text-xs transition ${
+                              pathname === "/labs/llm10/defense-ir"
+                                ? "bg-zinc-800/90 text-white font-medium"
+                                : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
+                            }`}
+                          >
+                            対策比較 &amp; インシデント対応
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
+            return null;
           })}
         </nav>
       </div>

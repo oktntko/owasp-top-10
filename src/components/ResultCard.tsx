@@ -69,6 +69,10 @@ const STAGE_SHORT_LABEL: Record<PipelineStage["id"], string> = {
   citation_existence_check: "②実在検証",
   risk_disclaimer_gate: "③専門警告",
   misinfo_audit: "④誤情報監査",
+  input_size_cap: "①入力上限",
+  rate_quota_guard: "②回数制限",
+  execution_budget_guard: "③実行予算",
+  consumption_audit: "④消費監査",
 };
 
 function StageEvidenceDetail({ stage }: { stage: PipelineStage }) {

@@ -39,6 +39,10 @@ export default async function OwaspSlugPage({
     redirect("/labs/llm06");
   }
 
+  if (slug === "llm07-system-prompt-leakage") {
+    redirect("/labs/llm07");
+  }
+
   const category = OWASP_LLM_TOP_10_2025.find((c) => c.slug === slug);
   if (!category) {
     notFound();

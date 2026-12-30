@@ -104,12 +104,15 @@ export const OWASP_LLM_TOP_10_2025: OwaspCategory[] = [
     titleEn: "System Prompt Leakage",
     titleJa: "システムプロンプトの漏洩",
     summaryJa:
-      "システムプロンプト内に書かれた機密ルール、認可条件、内部手順、トークン等がプロンプト抽出攻撃で漏洩するリスク。",
+      "AIへの裏の指示文（システムプロンプト）に書かれた接続鍵・社内審査基準・禁止ルール・管理者権限構造が聞き出され、悪用や回避の足がかりになるリスク。",
     officialUrl:
       "https://genai.owasp.org/llmrisk/llm072025-system-prompt-leakage/",
-    status: "planned",
+    status: "active",
     subScenarios: [
-      "システムプロンプト抽出攻撃と、プロンプトに機密を書かない設計分離",
+      "裏の指示文に書いたパスワードや接続鍵が聞き出される",
+      "裏の指示文に書いた社内審査ルールや上限金額が丸見えになる",
+      "禁止リストを聞き出してから言い換えでチェックをすり抜ける",
+      "裏の指示文から管理者だけの隠し権限や役割構造がバレる",
     ],
   },
   {

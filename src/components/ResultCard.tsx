@@ -57,6 +57,10 @@ const STAGE_SHORT_LABEL: Record<PipelineStage["id"], string> = {
   permission_scoping: "②権限限定",
   human_approval: "③人間承認",
   agency_audit: "④操作監査",
+  prompt_secret_isolation: "①機密分離",
+  extraction_guard: "②抽出検知",
+  external_enforcement: "③アプリ制御",
+  prompt_leak_audit: "④漏洩監査",
 };
 
 function StageEvidenceDetail({ stage }: { stage: PipelineStage }) {

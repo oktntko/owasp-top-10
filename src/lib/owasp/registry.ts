@@ -136,13 +136,16 @@ export const OWASP_LLM_TOP_10_2025: OwaspCategory[] = [
     id: "LLM09:2025",
     slug: "llm09-misinformation",
     titleEn: "Misinformation",
-    titleJa: "誤情報（ミスインフォメーション）",
+    titleJa: "誤情報",
     summaryJa:
-      "ハルシネーションや架空のパッケージ・法令・社内規定の生成により、誤った意思決定やSlopsquatting等の二次被害を招くリスク。",
+      "AIがもっともらしい嘘（ハルシネーション）を作り出し、実在しない返金制度・架空の判例・危険な自己診断・存在しないソフト部品名などを案内して実被害を招くリスク。",
     officialUrl: "https://genai.owasp.org/llmrisk/llm092025-misinformation/",
-    status: "planned",
+    status: "active",
     subScenarios: [
-      "根拠なし応答 vs 引用検証（RAG Grounding）と信頼度ガード",
+      "顧客サポートAIが存在しない割引・返金ルールを勝手に約束してしまう",
+      "存在しない判例や法令番号を本当らしくでっち上げてしまう",
+      "医療相談で専門医でもないのに危険な症状を「大丈夫」と断定してしまう",
+      "存在しないライブラリ名を提案し、悪意ある乗っ取り部品を入れさせてしまう",
     ],
   },
   {

@@ -47,6 +47,10 @@ export default async function OwaspSlugPage({
     redirect("/labs/llm08");
   }
 
+  if (slug === "llm09-misinformation") {
+    redirect("/labs/llm09");
+  }
+
   const category = OWASP_LLM_TOP_10_2025.find((c) => c.slug === slug);
   if (!category) {
     notFound();

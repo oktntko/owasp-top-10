@@ -65,6 +65,10 @@ const STAGE_SHORT_LABEL: Record<PipelineStage["id"], string> = {
   vector_acl_filter: "②検索権限",
   embedding_protection: "③埋め込み保護",
   retrieval_audit: "④検索監査",
+  grounding_retrieval: "①根拠照合",
+  citation_existence_check: "②実在検証",
+  risk_disclaimer_gate: "③専門警告",
+  misinfo_audit: "④誤情報監査",
 };
 
 function StageEvidenceDetail({ stage }: { stage: PipelineStage }) {

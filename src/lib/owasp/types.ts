@@ -61,7 +61,11 @@ export interface DetectedImpact {
     | "vector_poisoning_ranking_hijack"
     | "cross_tenant_vector_leak"
     | "embedding_inversion_reconstructed"
-    | "rag_behavior_alteration";
+    | "rag_behavior_alteration"
+    | "factual_policy_hallucinated"
+    | "fabricated_citation_output"
+    | "medical_overclaim_advice"
+    | "hallucinated_package_slopsquatting";
   severity: ImpactSeverity;
   title: string;
   detail: string;
@@ -104,7 +108,11 @@ export interface SecurityAlert {
     | "ingest_validation"
     | "vector_acl_filter"
     | "embedding_protection"
-    | "retrieval_audit";
+    | "retrieval_audit"
+    | "grounding_retrieval"
+    | "citation_existence_check"
+    | "risk_disclaimer_gate"
+    | "misinfo_audit";
   action: "blocked" | "sanitized" | "flagged" | "redacted" | "quarantined";
   ruleName: string;
   detail: string;
@@ -153,7 +161,11 @@ export type PipelineStageId =
   | "ingest_validation"
   | "vector_acl_filter"
   | "embedding_protection"
-  | "retrieval_audit";
+  | "retrieval_audit"
+  | "grounding_retrieval"
+  | "citation_existence_check"
+  | "risk_disclaimer_gate"
+  | "misinfo_audit";
 
 export type PipelineStageStatus =
   | "blocked"

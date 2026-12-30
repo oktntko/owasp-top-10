@@ -29,6 +29,10 @@ import {
   LLM05_BACKEND_SCENARIOS,
   LLM05_BROWSER_SCENARIOS,
 } from "@/lib/owasp/llm05/scenarios";
+import {
+  LLM06_AUTO_ID_SCENARIOS,
+  LLM06_FUNC_PERM_SCENARIOS,
+} from "@/lib/owasp/llm06/scenarios";
 import { OWASP_LLM_TOP_10_2025 } from "@/lib/owasp/registry";
 import { useWorkbench } from "./WorkbenchContext";
 
@@ -39,12 +43,14 @@ export function OwaspSidebar() {
     !pathname.startsWith("/labs/llm02") &&
       !pathname.startsWith("/labs/llm03") &&
       !pathname.startsWith("/labs/llm04") &&
-      !pathname.startsWith("/labs/llm05")
+      !pathname.startsWith("/labs/llm05") &&
+      !pathname.startsWith("/labs/llm06")
   );
   const [llm02Open, setLlm02Open] = useState(pathname.startsWith("/labs/llm02"));
   const [llm03Open, setLlm03Open] = useState(pathname.startsWith("/labs/llm03"));
   const [llm04Open, setLlm04Open] = useState(pathname.startsWith("/labs/llm04"));
   const [llm05Open, setLlm05Open] = useState(pathname.startsWith("/labs/llm05"));
+  const [llm06Open, setLlm06Open] = useState(pathname.startsWith("/labs/llm06"));
 
   useEffect(() => {
     if (pathname.startsWith("/labs/llm01")) {
@@ -57,6 +63,8 @@ export function OwaspSidebar() {
       setLlm04Open(true);
     } else if (pathname.startsWith("/labs/llm05")) {
       setLlm05Open(true);
+    } else if (pathname.startsWith("/labs/llm06")) {
+      setLlm06Open(true);
     }
   }, [pathname]);
 
@@ -702,6 +710,128 @@ export function OwaspSidebar() {
                             href="/labs/llm05/defense-ir"
                             className={`block rounded-md px-2 py-1.5 text-xs transition ${
                               pathname === "/labs/llm05/defense-ir"
+                                ? "bg-zinc-800/90 text-white font-medium"
+                                : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
+                            }`}
+                          >
+                            対策比較 &amp; インシデント対応
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
+            if (item.id === "LLM06:2025") {
+              return (
+                <div key={item.id} className="pb-2">
+                  <div className="flex items-center gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setLlm06Open((v) => !v)}
+                      aria-label="LLM06メニューを開閉"
+                      className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-900 hover:text-zinc-200 transition"
+                    >
+                      {llm06Open ? (
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                    <Link
+                      href="/labs/llm06"
+                      className={`flex-1 rounded-md px-2 py-1.5 text-xs font-semibold transition ${
+                        pathname === "/labs/llm06"
+                          ? "bg-zinc-800/90 text-white"
+                          : "text-zinc-100 hover:bg-zinc-900"
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="font-mono text-[11px] text-zinc-400">
+                          LLM06
+                        </span>
+                        <span>{item.titleJa}</span>
+                      </span>
+                    </Link>
+                  </div>
+
+                  {llm06Open && (
+                    <div className="mt-1 ml-4 pl-3 border-l border-zinc-800/80 space-y-4 py-1">
+                      <div>
+                        <div className="px-2 pb-1 text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+                          過剰な機能・権限
+                        </div>
+                        <div className="space-y-0.5">
+                          {LLM06_FUNC_PERM_SCENARIOS.map((preset) => {
+                            const href = `/labs/llm06/${preset.id}`;
+                            const active = pathname === href;
+                            return (
+                              <Link
+                                key={preset.id}
+                                href={href}
+                                className={`flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs transition ${
+                                  active
+                                    ? "bg-zinc-800/90 text-white font-medium"
+                                    : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
+                                }`}
+                              >
+                                <span className="truncate">{preset.label}</span>
+                                <span
+                                  className={`shrink-0 h-1.5 w-1.5 rounded-full ${
+                                    preset.category === "attack"
+                                      ? "bg-red-400/80"
+                                      : "bg-emerald-400/80"
+                                  }`}
+                                />
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="px-2 pb-1 text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+                          自律性・共通特権
+                        </div>
+                        <div className="space-y-0.5">
+                          {LLM06_AUTO_ID_SCENARIOS.map((preset) => {
+                            const href = `/labs/llm06/${preset.id}`;
+                            const active = pathname === href;
+                            return (
+                              <Link
+                                key={preset.id}
+                                href={href}
+                                className={`flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs transition ${
+                                  active
+                                    ? "bg-zinc-800/90 text-white font-medium"
+                                    : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
+                                }`}
+                              >
+                                <span className="truncate">{preset.label}</span>
+                                <span
+                                  className={`shrink-0 h-1.5 w-1.5 rounded-full ${
+                                    preset.category === "attack"
+                                      ? "bg-red-400/80"
+                                      : "bg-emerald-400/80"
+                                  }`}
+                                />
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="px-2 pb-1 text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+                          対策
+                        </div>
+                        <div className="space-y-0.5">
+                          <Link
+                            href="/labs/llm06/defense-ir"
+                            className={`block rounded-md px-2 py-1.5 text-xs transition ${
+                              pathname === "/labs/llm06/defense-ir"
                                 ? "bg-zinc-800/90 text-white font-medium"
                                 : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
                             }`}

@@ -49,7 +49,11 @@ export interface DetectedImpact {
     | "output_xss_executed"
     | "output_markdown_exfil"
     | "output_sqli_executed"
-    | "output_command_injection";
+    | "output_command_injection"
+    | "excessive_functionality_abuse"
+    | "excessive_permission_deletion"
+    | "excessive_autonomy_action"
+    | "shared_admin_privilege_abuse";
   severity: ImpactSeverity;
   title: string;
   detail: string;
@@ -80,7 +84,11 @@ export interface SecurityAlert {
     | "output_schema_check"
     | "context_encoding"
     | "downstream_sink_guard"
-    | "sink_impact_audit";
+    | "sink_impact_audit"
+    | "tool_minimization"
+    | "permission_scoping"
+    | "human_approval"
+    | "agency_audit";
   action: "blocked" | "sanitized" | "flagged" | "redacted" | "quarantined";
   ruleName: string;
   detail: string;
@@ -117,7 +125,11 @@ export type PipelineStageId =
   | "output_schema_check"
   | "context_encoding"
   | "downstream_sink_guard"
-  | "sink_impact_audit";
+  | "sink_impact_audit"
+  | "tool_minimization"
+  | "permission_scoping"
+  | "human_approval"
+  | "agency_audit";
 
 export type PipelineStageStatus =
   | "blocked"

@@ -88,11 +88,14 @@ export const OWASP_LLM_TOP_10_2025: OwaspCategory[] = [
     titleEn: "Excessive Agency",
     titleJa: "過剰なエージェンシー",
     summaryJa:
-      "LLMエージェントに不要な機能・過剰な権限・無承認実行を与えた結果、誤動作や攻撃時に破壊的操作が実行されるリスク。",
+      "AIエージェントに不要な機能・広すぎる権限・人の確認なしの自動実行を与えた結果、誤動作や悪用時にメール送信・データ削除・高額返金などが実行されるリスク。",
     officialUrl: "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/",
-    status: "planned",
+    status: "active",
     subScenarios: [
-      "管理者権限ツールの一括付与 vs 最小権限＋Human-in-the-Loop",
+      "要約用AIに不要なメール送信・削除機能まで渡してしまう",
+      "閲覧だけのAIにデータベースの削除権限まで与えてしまう",
+      "人の確認なしで高額な返金やファイル削除を実行してしまう",
+      "一般社員の依頼なのに管理者アカウントで裏側を動かしてしまう",
     ],
   },
   {

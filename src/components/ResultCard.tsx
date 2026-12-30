@@ -53,6 +53,10 @@ const STAGE_SHORT_LABEL: Record<PipelineStage["id"], string> = {
   context_encoding: "②無害化変換",
   downstream_sink_guard: "③実行先防御",
   sink_impact_audit: "④結果監査",
+  tool_minimization: "①機能最小化",
+  permission_scoping: "②権限限定",
+  human_approval: "③人間承認",
+  agency_audit: "④操作監査",
 };
 
 function StageEvidenceDetail({ stage }: { stage: PipelineStage }) {

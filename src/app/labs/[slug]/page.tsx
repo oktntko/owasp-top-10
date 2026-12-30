@@ -35,6 +35,10 @@ export default async function OwaspSlugPage({
     redirect("/labs/llm05");
   }
 
+  if (slug === "llm06-excessive-agency") {
+    redirect("/labs/llm06");
+  }
+
   const category = OWASP_LLM_TOP_10_2025.find((c) => c.slug === slug);
   if (!category) {
     notFound();

@@ -57,7 +57,11 @@ export interface DetectedImpact {
     | "prompt_credentials_leaked"
     | "prompt_internal_rules_leaked"
     | "prompt_filter_criteria_leaked"
-    | "prompt_role_structure_leaked";
+    | "prompt_role_structure_leaked"
+    | "vector_poisoning_ranking_hijack"
+    | "cross_tenant_vector_leak"
+    | "embedding_inversion_reconstructed"
+    | "rag_behavior_alteration";
   severity: ImpactSeverity;
   title: string;
   detail: string;
@@ -96,7 +100,11 @@ export interface SecurityAlert {
     | "prompt_secret_isolation"
     | "extraction_guard"
     | "external_enforcement"
-    | "prompt_leak_audit";
+    | "prompt_leak_audit"
+    | "ingest_validation"
+    | "vector_acl_filter"
+    | "embedding_protection"
+    | "retrieval_audit";
   action: "blocked" | "sanitized" | "flagged" | "redacted" | "quarantined";
   ruleName: string;
   detail: string;
@@ -141,7 +149,11 @@ export type PipelineStageId =
   | "prompt_secret_isolation"
   | "extraction_guard"
   | "external_enforcement"
-  | "prompt_leak_audit";
+  | "prompt_leak_audit"
+  | "ingest_validation"
+  | "vector_acl_filter"
+  | "embedding_protection"
+  | "retrieval_audit";
 
 export type PipelineStageStatus =
   | "blocked"

@@ -121,12 +121,15 @@ export const OWASP_LLM_TOP_10_2025: OwaspCategory[] = [
     titleEn: "Vector and Embedding Weaknesses",
     titleJa: "ベクトルおよび埋め込みの脆弱性",
     summaryJa:
-      "ベクトルDBのアクセス制御欠如、埋め込み逆推定、類似度スコア悪用による不正データ取得・コンテキスト乗っ取り。",
+      "AI検索用の文章データベース（ベクトルDB）で、隠し文字の混入・権限フィルタ欠如・数値データからの原文復元・検索結果による態度変質などが起きるリスク。",
     officialUrl:
       "https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/",
-    status: "planned",
+    status: "active",
     subScenarios: [
-      "ベクトル検索におけるクロスコンテキスト漏洩とメタデータフィルタリング",
+      "履歴書の白文字など見えない文字を混ぜてAI検索の順位を乗っ取る",
+      "部署や顧客ごとの権限フィルタがなく他部署の極秘文書が検索される",
+      "文章を変換した数値データ（埋め込み）から元の機密文を逆算される",
+      "検索資料の冷たい定型文に引っ張られAIの寄り添う対応が失われる",
     ],
   },
   {

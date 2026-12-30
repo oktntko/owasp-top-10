@@ -43,6 +43,10 @@ export default async function OwaspSlugPage({
     redirect("/labs/llm07");
   }
 
+  if (slug === "llm08-vector-and-embedding-weaknesses") {
+    redirect("/labs/llm08");
+  }
+
   const category = OWASP_LLM_TOP_10_2025.find((c) => c.slug === slug);
   if (!category) {
     notFound();
